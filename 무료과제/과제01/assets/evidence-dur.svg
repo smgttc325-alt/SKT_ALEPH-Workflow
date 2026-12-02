@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 236" width="640" height="236" role="img" aria-labelledby="title-dur desc-dur">
+  <title id="title-dur">Medimate 의약품 이미지 검색 및 DUR 조회 입출력 처리 흐름 요약 카드</title>
+  <desc id="desc-dur">경구약제 이미지 업로드부터 Linux 환경 Python Flask 서버와 CNN 모델 연동, 공개 데이터셋 매칭, 약품명과 DUR 병용금기 정보 반환까지의 Docker 컨테이너 처리 흐름입니다.</desc>
+  <rect width="640" height="236" fill="#FFFFFF" stroke="#EBE0D4" stroke-width="1"/>
+  <!-- Top editorial bar -->
+  <rect x="0" y="0" width="640" height="34" fill="#3C3733"/>
+  <text x="16" y="21" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11.5" font-weight="400" letter-spacing="0.06em" fill="#FFFFFF">MEDIMATE · INPUT / OUTPUT PROCESSING FLOW</text>
+  <text x="624" y="21" text-anchor="end" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#F2F2F2">입출력 처리 흐름 요약 카드</text>
+
+  <!-- Step 1: Input -->
+  <rect x="20" y="54" width="174" height="122" fill="#EDE6DF" stroke="#EBE0D4"/>
+  <rect x="20" y="54" width="174" height="26" fill="#5B4C3D"/>
+  <text x="32" y="71" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" font-weight="400" letter-spacing="0.06em" fill="#FFFFFF">01. INPUT</text>
+  <rect x="34" y="92" width="146" height="44" fill="#FFFFFF" stroke="#EBE0D4" stroke-dasharray="3 3"/>
+  <circle cx="84" cy="114" r="11" fill="#EBE0D4" stroke="#5B4C3D" stroke-width="1.2"/>
+  <rect x="108" y="106" width="34" height="16" rx="0" fill="#EDE6DF" stroke="#5E5E5E" stroke-width="1.2"/>
+  <text x="34" y="156" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11.5" font-weight="400" fill="#212121">경구약제 이미지 1장</text>
+  <text x="34" y="170" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#5E5E5E">웹 업로드 요청 전송</text>
+
+  <!-- Arrow 1 -->
+  <line x1="194" y1="115" x2="218" y2="115" stroke="#5B4C3D" stroke-width="1.5"/>
+  <polygon points="218,111 226,115 218,119" fill="#5B4C3D"/>
+
+  <!-- Step 2: Server & Model -->
+  <rect x="228" y="54" width="184" height="122" fill="#FFFFFF" stroke="#5B4C3D" stroke-width="1.5"/>
+  <rect x="228" y="54" width="184" height="26" fill="#5B4C3D"/>
+  <text x="240" y="71" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" font-weight="400" letter-spacing="0.06em" fill="#FFFFFF">02. FLASK · CNN · DOCKER</text>
+  <rect x="242" y="92" width="156" height="28" fill="#EDE6DF" stroke="#EBE0D4"/>
+  <text x="320" y="110" text-anchor="middle" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11" font-weight="400" fill="#212121">CNN 모델 · 공개 데이터셋 식별</text>
+  <rect x="242" y="128" width="156" height="28" fill="#EDE6DF" stroke="#EBE0D4"/>
+  <text x="320" y="146" text-anchor="middle" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11" font-weight="400" fill="#212121">DUR 병용금기 규칙 매칭</text>
+  <text x="320" y="170" text-anchor="middle" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10" font-weight="400" fill="#5E5E5E">Linux · Docker 컨테이너 패키징</text>
+
+  <!-- Arrow 2 -->
+  <line x1="412" y1="115" x2="436" y2="115" stroke="#5B4C3D" stroke-width="1.5"/>
+  <polygon points="436,111 444,115 436,119" fill="#5B4C3D"/>
+
+  <!-- Step 3: Output -->
+  <rect x="446" y="54" width="174" height="122" fill="#EDE6DF" stroke="#EBE0D4"/>
+  <rect x="446" y="54" width="174" height="26" fill="#5B4C3D"/>
+  <text x="458" y="71" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" font-weight="400" letter-spacing="0.06em" fill="#FFFFFF">03. OUTPUT</text>
+  <rect x="460" y="92" width="146" height="34" fill="#FFFFFF" stroke="#EBE0D4"/>
+  <text x="470" y="107" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11" font-weight="400" fill="#212121">약품명 · 성분 정보</text>
+  <text x="470" y="121" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10" fill="#5E5E5E">테스트 샘플 식별 결과 반환</text>
+  <rect x="460" y="132" width="146" height="34" fill="#FFFFFF" stroke="#3C3733"/>
+  <text x="470" y="147" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11" font-weight="400" fill="#3C3733">DUR 주의 · 병용금기</text>
+  <text x="470" y="161" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10" fill="#5E5E5E">복용 주의 항목 즉시 표시</text>
+
+  <!-- Bottom summary -->
+  <line x1="20" y1="190" x2="620" y2="190" stroke="#EBE0D4" stroke-width="1"/>
+  <text x="20" y="213" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11" font-weight="400" fill="#212121">개발 기간: 8개월 완료  ·  핵심 구성: Linux + Python Flask API + CNN 이미지 인식 + Docker 컨테이너</text>
+</svg>

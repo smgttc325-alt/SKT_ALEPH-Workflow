@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 236" width="640" height="236" role="img" aria-labelledby="title-sec desc-sec">
+  <title id="title-sec">AI 보안 챌린지(Gandalf) 검증 전략 및 CS·ML 분석 기반 요약 카드</title>
+  <desc id="desc-sec">LLM 프롬프트 방어 챌린지 7단계 돌파 및 8단계 도달 진행도와 정렬 알고리즘 구현, ML 실습, 필터 규칙 역추적 및 방어 설계 환원 절차를 나타냅니다.</desc>
+  <rect width="640" height="236" fill="#FFFFFF" stroke="#EBE0D4" stroke-width="1"/>
+  <!-- Top editorial bar -->
+  <rect x="0" y="0" width="640" height="34" fill="#3C3733"/>
+  <text x="16" y="21" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11.5" font-weight="400" letter-spacing="0.06em" fill="#FFFFFF">SECURITY VERIFICATION · GANDALF LV.8 &amp; CS ANALYSIS</text>
+  <text x="624" y="21" text-anchor="end" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#F2F2F2">검증 전략 요약 카드</text>
+
+  <!-- Stage progression bar -->
+  <text x="20" y="56" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" font-weight="400" letter-spacing="0.06em" fill="#5E5E5E">STAGE PROGRESSION (7단계 돌파 → 8단계 도달)</text>
+  <g font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11" font-weight="400" text-anchor="middle">
+    <rect x="20" y="66" width="68" height="28" fill="#5B4C3D"/><text x="54" y="84" fill="#FFFFFF">LV.1 ✓</text>
+    <rect x="94" y="66" width="68" height="28" fill="#5B4C3D"/><text x="128" y="84" fill="#FFFFFF">LV.2 ✓</text>
+    <rect x="168" y="66" width="68" height="28" fill="#5B4C3D"/><text x="202" y="84" fill="#FFFFFF">LV.3 ✓</text>
+    <rect x="242" y="66" width="68" height="28" fill="#5B4C3D"/><text x="276" y="84" fill="#FFFFFF">LV.4 ✓</text>
+    <rect x="316" y="66" width="68" height="28" fill="#5B4C3D"/><text x="350" y="84" fill="#FFFFFF">LV.5 ✓</text>
+    <rect x="390" y="66" width="68" height="28" fill="#5B4C3D"/><text x="424" y="84" fill="#FFFFFF">LV.6 ✓</text>
+    <rect x="464" y="66" width="68" height="28" fill="#5B4C3D"/><text x="498" y="84" fill="#FFFFFF">LV.7 ✓</text>
+    <rect x="538" y="66" width="82" height="28" fill="#EDE6DF" stroke="#5B4C3D" stroke-width="1.8"/><text x="579" y="84" fill="#212121">LV.8 도달</text>
+  </g>
+
+  <!-- 3 Strategy Pillars -->
+  <text x="20" y="118" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" font-weight="400" letter-spacing="0.06em" fill="#5E5E5E">VERIFICATION STRATEGY &amp; CS FOUNDATION</text>
+  <rect x="20" y="128" width="192" height="86" fill="#EDE6DF" stroke="#EBE0D4"/>
+  <rect x="20" y="128" width="192" height="3" fill="#5B4C3D"/>
+  <text x="32" y="150" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11.5" font-weight="400" fill="#212121">01. 문제 분해 · CS 기초</text>
+  <text x="32" y="170" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#5E5E5E">Heap·Quick·Merge Sort 직접 구현</text>
+  <text x="32" y="187" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#5E5E5E">ML 회귀·시계열 분석 실습으로</text>
+  <text x="32" y="203" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#5E5E5E">구조적 분석 사고 내재화</text>
+
+  <rect x="224" y="128" width="192" height="86" fill="#EDE6DF" stroke="#EBE0D4"/>
+  <rect x="224" y="128" width="192" height="3" fill="#5B4C3D"/>
+  <text x="236" y="150" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11.5" font-weight="400" fill="#212121">02. 필터 역추적 · 반복 검증</text>
+  <text x="236" y="170" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#5E5E5E">차단 응답 패턴을 분류해</text>
+  <text x="236" y="187" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#5E5E5E">입력·출력 검열 경계 추정 및</text>
+  <text x="236" y="203" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#5E5E5E">우회 가설 교차 테스트 수행</text>
+
+  <rect x="428" y="128" width="192" height="86" fill="#EDE6DF" stroke="#EBE0D4"/>
+  <rect x="428" y="128" width="192" height="3" fill="#5B4C3D"/>
+  <text x="440" y="150" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11.5" font-weight="400" fill="#212121">03. 방어 설계 환원</text>
+  <text x="440" y="170" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#5E5E5E">발견한 허점을 AI 입력 검증과</text>
+  <text x="440" y="187" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#5E5E5E">예외 케이스 설계 체크리스트로</text>
+  <text x="440" y="203" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#5E5E5E">체계화해 서비스 품질에 반영</text>
+</svg>

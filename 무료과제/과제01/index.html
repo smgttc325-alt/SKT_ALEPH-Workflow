@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AI·백엔드 채용 담당자에게 문제를 끝까지 구조화하고 직접 배포해 검증하는 개발자임을 보여 주는 자기소개 페이지입니다.">
+  <title>AI · 백엔드 · 보안 개발자 자기소개</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400&family=Poppins:wght@400&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-copy">
+        <div class="header-kicker-row">
+          <span class="brand-mark">PORTFOLIO · AI BACKEND &amp; SECURITY</span>
+          <span class="header-focus">온프레미스 LLM 서빙 · RAG·워크플로우 자동화 · 시스템 설계 · 사계절 야외 러닝</span>
+        </div>
+        <h1>맡은 일을 정확하고 꼼꼼하게 구조화해 배포·검증하는 개발자</h1>
+        <p class="purpose-text">
+          AI·백엔드 채용 담당자에게 문제를 끝까지 구조화하고 직접 배포해 검증하는 개발자임을 보여 주는 페이지입니다.
+        </p>
+      </div>
+      <nav class="header-links" aria-label="공개 외부 링크">
+        <a class="nav-link nav-link-solid" href="https://github.com/smgttc325-alt/SKT_ALEPH-Workflow" target="_blank" rel="noopener noreferrer">
+          GITHUB
+        </a>
+        <a class="nav-link" href="https://gandalf.lakera.ai/" target="_blank" rel="noopener noreferrer">
+          GANDALF
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <section class="editorial-col strengths-col" aria-labelledby="strengths-heading">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Core Strengths :</span>
+          <h2 id="strengths-heading">핵심 활동·장점 3선</h2>
+        </div>
+        <p class="section-hint">클릭 또는 Tab · Enter · Space 전환</p>
+      </div>
+
+      <div class="strength-list" role="group" aria-label="핵심 활동 및 장점 목록">
+        <button
+          type="button"
+          class="strength-item is-active"
+          data-strength-id="pipeline"
+          aria-pressed="true"
+        >
+          <span class="item-head">
+            <span class="item-index">01</span>
+            <strong class="item-title">SLA: SRS 기반 PM 일정 설계와 n8n·AWS 파이프라인 구축</strong>
+            <span class="item-metric">3인 팀 · v0.9 배포</span>
+          </span>
+          <span class="sar-list">
+            <span class="sar-row"><span class="sar-tag">S</span><span>3인 팀으로 3주(실개발 14일) 안에 상담사 학습 지원 AI 에이전트(SLA)를 기획부터 배포까지 완수해야 했고, 첫 PM으로서 역할 정렬이 필요했습니다.</span></span>
+            <span class="sar-row"><span class="sar-tag">A</span><span>업무를 SRS 문서로 통합해 역할을 명확히 하고, 3종 n8n 워크플로우와 AWS(React·PostgreSQL·RBAC·AI Worker/Queue) 인프라를 단계별로 구축했습니다.</span></span>
+            <span class="sar-row"><span class="sar-tag">R</span><span>실개발 14일 내 v0.51 프로토타입에서 v0.9(1·2차 배포 완료)까지 완주하며 D+1/7/30 복습 루프가 동작하는 웹 서비스를 구현했습니다.</span></span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          class="strength-item"
+          data-strength-id="container"
+          aria-pressed="false"
+        >
+          <span class="item-head">
+            <span class="item-index">02</span>
+            <strong class="item-title">Medimate: CNN·데이터 기반 문제 해결 및 컨테이너화</strong>
+            <span class="item-metric">8개월 · Docker화</span>
+          </span>
+          <span class="sar-list">
+            <span class="sar-row"><span class="sar-tag">S</span><span>일반 의약품의 성분 정보와 병용 금기 여부를 확인하기 어려운 불편을 해결하기 위해 이미지 기반 검색 웹 앱(Medimate)이 필요했습니다.</span></span>
+            <span class="sar-row"><span class="sar-tag">A</span><span>Linux 환경에서 Python Flask 서버와 CNN 모델을 연동하고 공개 경구약제 데이터셋으로 약품명·DUR 조회 API를 구현해 Docker로 패키징했습니다.</span></span>
+            <span class="sar-row"><span class="sar-tag">R</span><span>8개월간 개발을 완료해 경구약제 이미지 한 장으로 의약품 식별과 DUR 주의 정보를 한 번에 조회하는 입출력 흐름을 완성했습니다.</span></span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          class="strength-item"
+          data-strength-id="verification"
+          aria-pressed="false"
+        >
+          <span class="item-head">
+            <span class="item-index">03</span>
+            <strong class="item-title">보안 관점의 집요한 검증 습관과 CS·AI 기초 분석력</strong>
+            <span class="item-metric">Lv.7 돌파 · Lv.8</span>
+          </span>
+          <span class="sar-list">
+            <span class="sar-row"><span class="sar-tag">S</span><span>LLM 프롬프트 방어를 시험하는 AI 보안 챌린지(Gandalf) 상위 단계에서 기존 우회 패턴이 모두 차단되는 한계에 부딪혔습니다.</span></span>
+            <span class="sar-row"><span class="sar-tag">A</span><span>정렬 알고리즘(Heap·Quick·Merge Sort) 구현과 ML 회귀·시계열 실습으로 다진 분해 사고를 적용해 필터 규칙을 역추적하고 가설을 반복 검증했습니다.</span></span>
+            <span class="sar-row"><span class="sar-tag">R</span><span>7단계를 돌파해 8단계까지 도달하며 AI 입력 검증, 예외 케이스 설계, 보안 관점의 방어 로직 분석 역량을 구체화했습니다.</span></span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <section class="editorial-col evidence-col" aria-labelledby="evidence-heading">
+      <div class="evidence-stage" aria-live="polite" aria-atomic="true">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Evidence :</span>
+            <h2 id="evidence-heading">선택 항목의 실제 근거</h2>
+          </div>
+          <span class="evidence-metric" id="evidence-badge">실개발 14일 · v0.51 → v0.9</span>
+        </div>
+
+        <h3 id="evidence-title" class="evidence-title">
+          SLA 3종 n8n 워크플로우 · AWS 인프라 및 SRS 진화 요약
+        </h3>
+
+        <figure class="evidence-frame">
+          <img
+            id="evidence-image"
+            src="assets/evidence-n8n.svg"
+            alt="3인 팀으로 14일간 개발·배포한 Skill Loop Agent의 3종 n8n 워크플로우와 AWS 인프라 구조, SRS v0.51에서 v0.9까지의 진화 요약도"
+            width="640"
+            height="236"
+          >
+        </figure>
+
+        <p id="evidence-summary" class="evidence-summary">
+          실명·기관명·계정 정보를 배제한 SLA 아키텍처 및 버전 진화 요약입니다. SRS 문서로 3인 팀의 역할을 통합하고 상담 선처리·D+1/7/30 복습 루프·AI 호출 승인 3종 워크플로우와 AWS 백엔드 인프라를 연결해 1·2차 배포를 완료했습니다.
+        </p>
+
+        <ul id="evidence-tags" class="tag-list" aria-label="관련 기술 및 검증 요소">
+          <li>PM · SRS v0.1–v0.9</li>
+          <li>n8n 3종 워크플로우</li>
+          <li>React · Figma UI</li>
+          <li>PostgreSQL · MySQL</li>
+          <li>AWS · RBAC · Worker</li>
+        </ul>
+      </div>
+
+      <section class="disclosure-strip" aria-labelledby="disclosure-heading">
+        <div class="disclosure-head">
+          <span class="section-kicker">Disclosure :</span>
+          <h2 id="disclosure-heading">공개·비공개 정보 범위</h2>
+        </div>
+        <div class="disclosure-grid">
+          <div class="disclosure-col">
+            <p class="disclosure-label">공개할 정보 (3)</p>
+            <ul>
+              <li>관심 기술 분야 (AI 백엔드, 시스템 설계, AI·정보보안, 온프레미스 LLM 서빙, RAG·워크플로우 자동화)</li>
+              <li>직접 설계·배포한 핵심 프로젝트 활동과 관찰 가능한 성과(S·A·R)</li>
+              <li>보유 기술 스택(Python·Flask·CNN·SQL·Docker·C 알고리즘) 및 자기관리 습관(사계절 야외 러닝)</li>
+            </ul>
+          </div>
+          <div class="disclosure-col">
+            <p class="disclosure-label disclosure-label-muted">공개하지 않을 정보 (3)</p>
+            <ul>
+              <li>전화번호 및 개인 이메일 주소</li>
+              <li>상세 거주지 주소 및 개인 신상 정보</li>
+              <li>출신 학교명, 소속 교육기관명, 협업자 실명 및 얼굴 사진</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 236" width="640" height="236" role="img" aria-labelledby="title-sla desc-sla">
+  <title id="title-sla">SLA 3종 n8n 워크플로우 및 AWS 인프라 아키텍처와 SRS v0.51~v0.9 진화 요약</title>
+  <desc id="desc-sla">3인 팀으로 14일간 개발·배포한 Skill Loop Agent의 3종 n8n 워크플로우(상담 선처리, 학습·복습·평가, AI 승인·기록)와 AWS React PostgreSQL Worker 구조, SRS v0.51에서 v0.9까지의 진화 요약입니다.</desc>
+  <rect width="640" height="236" fill="#FFFFFF" stroke="#EBE0D4" stroke-width="1"/>
+  <!-- Top editorial bar -->
+  <rect x="0" y="0" width="640" height="34" fill="#3C3733"/>
+  <text x="16" y="21" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11.5" font-weight="400" letter-spacing="0.06em" fill="#FFFFFF">SLA (SKILL LOOP AGENT) · ARCHITECTURE &amp; SRS EVOLUTION</text>
+  <text x="624" y="21" text-anchor="end" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#F2F2F2">3인 팀 · 계정·기관명 마스킹</text>
+
+  <!-- 3 n8n Workflows column (Left) -->
+  <text x="18" y="54" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" font-weight="400" letter-spacing="0.08em" fill="#5E5E5E">01. N8N ORCHESTRATION (3 WORKFLOWS)</text>
+  <rect x="18" y="62" width="248" height="30" fill="#EDE6DF" stroke="#EBE0D4"/>
+  <rect x="18" y="62" width="3" height="30" fill="#5B4C3D"/>
+  <text x="28" y="81" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11" font-weight="400" fill="#212121">① 상담 선처리 · 근거 답변 · 결과 저장</text>
+
+  <rect x="18" y="98" width="248" height="30" fill="#EDE6DF" stroke="#EBE0D4"/>
+  <rect x="18" y="98" width="3" height="30" fill="#5B4C3D"/>
+  <text x="28" y="117" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11" font-weight="400" fill="#212121">② 학습·D+1/7/30 복습·퀴즈·채점 루프</text>
+
+  <rect x="18" y="134" width="248" height="30" fill="#EDE6DF" stroke="#EBE0D4"/>
+  <rect x="18" y="134" width="3" height="30" fill="#5B4C3D"/>
+  <text x="28" y="153" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11" font-weight="400" fill="#212121">③ AI 호출 승인 · LLM 응답 · 사용량 기록</text>
+
+  <!-- Connector arrow -->
+  <line x1="272" y1="113" x2="296" y2="113" stroke="#5B4C3D" stroke-width="1.5"/>
+  <polygon points="296,109 304,113 296,117" fill="#5B4C3D"/>
+
+  <!-- AWS Production Infra (Right) -->
+  <text x="312" y="54" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" font-weight="400" letter-spacing="0.08em" fill="#5E5E5E">02. AWS PRODUCTION INFRASTRUCTURE</text>
+  <rect x="312" y="62" width="148" height="46" fill="#FFFFFF" stroke="#5B4C3D" stroke-width="1.2"/>
+  <text x="324" y="81" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11" font-weight="400" fill="#212121">React + Figma UI</text>
+  <text x="324" y="98" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#5E5E5E">모바일 · 다크테마 · 배지</text>
+
+  <rect x="472" y="62" width="150" height="46" fill="#FFFFFF" stroke="#5B4C3D" stroke-width="1.2"/>
+  <text x="484" y="81" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11" font-weight="400" fill="#212121">API · RBAC 인증</text>
+  <text x="484" y="98" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#5E5E5E">계정·권한 분리 · 중복방지</text>
+
+  <rect x="312" y="118" width="148" height="46" fill="#FFFFFF" stroke="#EBE0D4"/>
+  <text x="324" y="137" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11" font-weight="400" fill="#212121">PostgreSQL DB</text>
+  <text x="324" y="154" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#5E5E5E">상담·복습·퀴즈 로그 적재</text>
+
+  <rect x="472" y="118" width="150" height="46" fill="#FFFFFF" stroke="#EBE0D4"/>
+  <text x="484" y="137" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11" font-weight="400" fill="#212121">AI Worker · Queue</text>
+  <text x="484" y="154" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" fill="#5E5E5E">이메일 알림 · AWS EC2</text>
+
+  <!-- Bottom SRS Milestone Strip -->
+  <line x1="18" y1="178" x2="622" y2="178" stroke="#EBE0D4" stroke-width="1"/>
+  <text x="18" y="196" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="10.5" font-weight="400" letter-spacing="0.06em" fill="#5E5E5E">SRS VERSION MILESTONES (실개발 14일 · 1차 배포 9/29 · 2차 배포 10/2)</text>
+  <text x="18" y="218" font-family="Poppins, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="11" font-weight="400" fill="#212121">v0.51 프로토타입(Sheets)  →  v0.6 AWS 전환  →  v0.7 E2E·RBAC 검증  →  v0.8 배지·스킬카드  →  v0.9 UI 적용</text>
+</svg>
