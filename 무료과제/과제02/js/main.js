@@ -5,6 +5,7 @@ import { CONFIG } from './config.js';
 import { app, persist, createRun } from './state.js';
 import { applyHit, sweepMisses, accuracyOf } from './judge.js';
 import { transport } from './audio.js';
+import { renderSong, canRender } from './synth.js';
 import { bindInput } from './input.js';
 import { createRenderer } from './render.js';
 
@@ -31,6 +32,13 @@ let rafId = 0; // 게임 루프는 항상 하나만 돈다
 let lastFrameAt = 0; // 마지막으로 프레임을 처리한 시각(ms)
 let lastAdvanceAt = 0; // 곡 시각이 마지막으로 앞으로 간 시각(ms)
 
+// 곡 준비 상태: 페이지를 열 때 곡을 한 번 미리 녹음한다.
+//   loading  : 녹음 중 (시작 버튼을 잠근다)
+//   ready    : 곡 재생 가능
+//   fallback : 곡을 만들지 못해 클릭음으로 대신한다
+//   none     : 이 브라우저는 소리를 낼 수 없다 (무음으로 진행)
+const music = { status: 'loading', renderMs: 0 };
+
 const currentDiff = () => CONFIG.difficulties[app.run.difficulty];
 
 // ───────────────────────── 상태 전환 ─────────────────────────
@@ -50,7 +58,7 @@ function stepDifficulty(delta) {
 
 // ready → playing. 새 판은 항상 run을 새로 만들어서 시작한다. (T02-C08, C09)
 function startGame() {
-  if (app.state !== 'ready') return;
+  if (app.state !== 'ready' || music.status === 'loading') return;
   stopLoop();
   transport.stop();
   app.run = createRun(persist.difficulty);
@@ -77,9 +85,11 @@ function resumeGame() {
 }
 
 // playing → won / lost
+// CLEAR일 때는 곡의 마지막 울림을 끝까지 들려주고, GAME OVER일 때는 바로 끈다.
+// 남은 울림은 다시 시작하거나 준비 화면으로 갈 때 정리된다.
 function endGame(result) {
   stopLoop();
-  transport.stop();
+  if (result === 'lost') transport.stop();
   setState(result);
 }
 
@@ -299,7 +309,9 @@ function syncHud() {
   setText(hud.presses, `${run.presses}회`);
   setText(hud.time, `${clock(Math.min(run.t, run.songLength))} / ${clock(run.songLength)}`);
 
-  const notice = run.silent ? '오디오를 시작할 수 없어 소리 없이 진행합니다.' : '';
+  let notice = '';
+  if (run.silent || music.status === 'none') notice = '오디오를 시작할 수 없어 소리 없이 진행합니다.';
+  else if (music.status === 'fallback') notice = '곡을 만들지 못해 박자음으로 진행합니다.';
   setText(hud.notice, notice);
   hud.notice.hidden = !notice;
 }
@@ -318,6 +330,16 @@ function syncAll() {
   $('ovResult').hidden = state !== 'won' && state !== 'lost';
 
   if (state === 'ready') {
+    const song = CONFIG.song;
+    const length = (song.bars * 4 * 60) / song.bpm;
+    let status = '';
+    if (music.status === 'loading') status = ' · 곡 준비 중…';
+    else if (music.status === 'fallback') status = ' · 박자음으로 대체';
+    setText($('songInfo'), `곡: ${song.title} · ${song.bpm} BPM · ${clock(length)}${status}`);
+    const loading = music.status === 'loading';
+    $('btnStart').disabled = loading;
+    setText($('btnStartLabel'), loading ? '곡 준비 중…' : '시작');
+
     for (const button of $('diffButtons').children) {
       button.setAttribute('aria-checked', String(button.dataset.id === persist.difficulty));
     }
@@ -420,6 +442,36 @@ function buildStaticUi() {
 
 // ───────────────────────── 시작 ─────────────────────────
 
+const MUSIC_TIMEOUT_MS = 20000;
+
+// 곡을 한 번 미리 녹음해 둔다. 실패하거나 너무 오래 걸리면 클릭음으로 대신한다.
+async function prepareMusic() {
+  const song = CONFIG.song;
+  if (!transport.available()) {
+    music.status = 'none';
+  } else if (!canRender()) {
+    music.status = 'fallback';
+  } else {
+    const started = performance.now();
+    let timer = 0;
+    try {
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), MUSIC_TIMEOUT_MS);
+      });
+      const buffer = await Promise.race([renderSong(song), timeout]);
+      transport.setMusic(buffer, song);
+      music.status = 'ready';
+    } catch {
+      music.status = 'fallback';
+    } finally {
+      clearTimeout(timer);
+      music.renderMs = Math.round(performance.now() - started);
+    }
+  }
+  if (app.state === 'ready') syncAll();
+  else syncHud();
+}
+
 // 버튼을 누른 뒤 포커스가 버튼에 남아 있으면 Enter가 두 번 처리될 수 있어서 포커스를 뗀다.
 function onClick(node, action) {
   node.addEventListener('click', () => {
@@ -452,6 +504,7 @@ function boot() {
 
   renderer.resize();
   syncAll();
+  prepareMusic();
 
   // 검사용 창구: 로컬 실행이거나 주소에 ?debug 가 있을 때만 연다.
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -461,6 +514,7 @@ function boot() {
       app,
       persist,
       transport,
+      music,
       songTime: () => transport.timeAt(performance.now()),
       snapshot() {
         const r = app.run;
@@ -476,6 +530,8 @@ function boot() {
           presses: r.presses,
           notes: r.notes.length,
           clock: transport.mode,
+          music: music.status,
+          playingMusic: transport.usingMusic(),
           loopRunning: rafId !== 0,
         };
       },

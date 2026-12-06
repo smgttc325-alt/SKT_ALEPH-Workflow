@@ -20,8 +20,9 @@ export const CONFIG = {
     regenPerHit: 1, // 회복 조건을 만족한 Perfect/Great 1회당 회복량
   },
 
-  // 곡. 지금은 클릭음 메트로놈이고 값은 임시다. 곡이 정해지면 바꾼다.
+  // 곡: 코드로 만든 곡 (구성은 song.js, 소리는 synth.js)
   song: {
+    title: '기초 훈련',
     bpm: 120,
     bars: 32, // 4/4박자 32마디 = 64초
     leadInBeats: 4, // 첫 박 전에 들려주는 예비 박 수
@@ -40,6 +41,7 @@ export const CONFIG = {
       approachSec: 1.6, // 노트가 화면 위에서 판정선까지 내려오는 시간(초). 작을수록 빠름
       chart: {
         seed: 20261201, // 같은 시드 = 매번 같은 채보
+        layers: ['kick', 'snare', 'lead', 'bass'], // 노트를 놓을 악기 (곡에서 이 악기가 소리 나는 자리에만 노트)
         introBars: 2, // 처음 몇 마디는 4분음표만
         onBeat: 0.85, // 정박(4분음표)에 노트가 놓일 확률
         offBeat: 0, // 8분음표 엇박에 놓일 확률
@@ -56,6 +58,7 @@ export const CONFIG = {
       approachSec: 1.4,
       chart: {
         seed: 20261202,
+        layers: ['kick', 'snare', 'lead', 'bass', 'arp'],
         introBars: 2,
         onBeat: 0.9,
         offBeat: 0.35,
@@ -72,6 +75,7 @@ export const CONFIG = {
       approachSec: 1.2,
       chart: {
         seed: 20261203,
+        layers: ['kick', 'snare', 'lead', 'bass', 'arp', 'hat'],
         introBars: 2,
         onBeat: 0.95,
         offBeat: 0.7,

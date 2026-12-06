@@ -186,6 +186,9 @@ button {
 button:hover { border-color: #56627d; }
 button:focus-visible { outline: 2px solid var(--good); outline-offset: 2px; }
 button.primary { border-color: var(--accent); background: var(--accent); color: #17130a; font-weight: 600; }
+button:disabled { opacity: 0.55; cursor: progress; }
+
+.song-info { color: var(--muted); font-size: 13px; margin-top: -4px; }
 button.primary kbd { background: #17130a; border-color: #17130a; color: var(--accent); }
 
 .diffs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

@@ -15,8 +15,13 @@ const noop = () => {};
 let ctx = null;
 let master = null;
 let source = null; // 지금 재생 중인 소리 (한 번에 하나뿐)
-let track = null; // 만들어 둔 클릭음 트랙
+let track = null; // 만들어 둔 클릭음 트랙 (곡을 만들지 못했을 때 대신 쓴다)
 let trackKey = '';
+let music = null; // synth.js가 미리 녹음해 둔 곡
+let musicKey = '';
+
+// 곡과 박자가 맞는지 확인하는 열쇠. 설정이 바뀌면 녹음해 둔 곡을 쓰지 않는다.
+const songKey = (song) => [song.bpm, song.bars, song.leadInBeats].join('|');
 
 function getContext() {
   if (ctx) return ctx;
@@ -54,8 +59,14 @@ function stopSource() {
   source = null;
 }
 
-// 클릭음 메트로놈 트랙을 만든다. 맨 앞에 예비 박이 들어 있다.
+// 재생할 소리: 녹음해 둔 곡이 있으면 곡, 없으면 클릭음 메트로놈
 function getTrack(song) {
+  if (music && musicKey === songKey(song)) return music;
+  return getClickTrack(song);
+}
+
+// 클릭음 메트로놈 트랙을 만든다. 맨 앞에 예비 박이 들어 있다.
+function getClickTrack(song) {
   const key = [ctx.sampleRate, song.bpm, song.bars, song.leadInBeats, song.tailSec].join('|');
   if (track && trackKey === key) return track;
 
@@ -93,6 +104,22 @@ export const transport = {
   leadIn: 0,
   startAt: 0, // 오디오 시계에서 곡 시각 0에 해당하는 시각(초)
   base: 0, // 무음 시계에서 곡 시각 0에 해당하는 performance.now() 값(ms)
+
+  // 이 브라우저에서 소리를 낼 수 있는지 (AudioContext를 만들지 않고 확인만)
+  available() {
+    return Boolean(window.AudioContext || window.webkitAudioContext);
+  },
+
+  // 미리 녹음한 곡을 등록한다
+  setMusic(buffer, song) {
+    music = buffer;
+    musicKey = songKey(song);
+  },
+
+  // 지금 재생하는 소리가 녹음한 곡인지 (아니면 클릭음)
+  usingMusic() {
+    return Boolean(source && music && source.buffer === music);
+  },
 
   // 새 판: 예비 박부터 재생한다.
   begin(song) {
