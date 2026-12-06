@@ -53,7 +53,7 @@ export const CONFIG = {
       label: 'Normal',
       keys: ['KeyS', 'KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL'],
       keyLabels: ['S', 'D', 'F', 'J', 'K', 'L'],
-      missDamage: 10,
+      missDamage: 7, // 카드 3 변경 후 묶음: 10 → 7 (변경 전 10판 모두 Miss 10개째에 GAME OVER)
       regenCombo: 50,
       approachSec: 1.4,
       chart: {
