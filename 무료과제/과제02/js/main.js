@@ -2,7 +2,8 @@
 // 상태 전환, 게임 루프, 화면 갱신을 연결한다.
 
 import { CONFIG } from './config.js';
-import { app, persist, createRun } from './state.js';
+import { app, persist, createRun, defaultPersist } from './state.js';
+import { loadSave, writeSave, readSaveText, writeSaveText } from './save.js';
 import { applyHit, sweepMisses, accuracyOf } from './judge.js';
 import { transport } from './audio.js';
 import { renderSong, canRender } from './synth.js';
@@ -46,13 +47,20 @@ const session = { bootAt: performance.now(), rounds: 0 };
 // 플레이 기록(카드 3)은 검사 모드에서만 남긴다
 let logging = false;
 
+// 저장 상태 (카드 4). status는 save.js loadSave()의 결과
+const saveInfo = { status: 'new', problems: [], writeOk: true, showNotice: true };
+// 마지막으로 끝난 판의 최고 기록 비교 (결과 화면 표시용)
+let lastBest = null; // { prev, best, isNew }
+
 const currentDiff = () => CONFIG.difficulties[app.run.difficulty];
 
 // ───────────────────────── 상태 전환 ─────────────────────────
 
 function selectDifficulty(id) {
   if (app.state !== 'ready' || !CONFIG.difficulties[id]) return;
+  const changed = persist.difficulty !== id;
   persist.difficulty = id;
+  if (changed) savePersist();
   app.run = createRun(id);
   syncAll();
 }
@@ -70,6 +78,7 @@ function startGame() {
   transport.stop();
   app.run = createRun(persist.difficulty);
   session.rounds += 1;
+  saveInfo.showNotice = false; // 저장 안내는 첫 판을 시작하면 닫는다
   transport.begin(CONFIG.song);
   setState('playing');
   startLoop();
@@ -100,6 +109,7 @@ function endGame(result) {
   stopLoop();
   if (result === 'lost') transport.stop();
   if (logging) logRound(result === 'won' ? 'CLEAR' : 'GAME OVER');
+  updateBest();
   setState(result);
 }
 
@@ -111,6 +121,22 @@ function toReady() {
   transport.stop();
   app.run = createRun(persist.difficulty);
   setState('ready');
+}
+
+// 끝난 판(CLEAR·GAME OVER)의 점수가 그 난이도 최고 점수보다 높으면 바꾸고 저장한다. (T02-C23)
+function updateBest() {
+  const id = app.run.difficulty;
+  const prev = persist.best[id];
+  const isNew = app.run.score > prev;
+  if (isNew) {
+    persist.best[id] = app.run.score;
+    savePersist();
+  }
+  lastBest = { prev, best: persist.best[id], isNew };
+}
+
+function savePersist() {
+  saveInfo.writeOk = writeSave(persist);
 }
 
 function setState(next) {
@@ -361,7 +387,11 @@ function syncAll() {
 
     for (const button of $('diffButtons').children) {
       button.setAttribute('aria-checked', String(button.dataset.id === persist.difficulty));
+      const best = persist.best[button.dataset.id];
+      setText(button.querySelector('.best'), best > 0 ? `최고 ${num(best)}` : '최고 기록 없음');
     }
+    $('btnBestClear').disabled = CONFIG.difficultyOrder.every((id) => persist.best[id] === 0);
+    syncSaveNotice();
     for (const row of document.querySelectorAll('#controls .keys-row')) {
       row.classList.toggle('current', row.dataset.id === persist.difficulty);
     }
@@ -393,11 +423,19 @@ function syncAll() {
       ['Good', String(run.counts.good)],
       ['Miss', String(run.counts.miss)],
     ];
+    const best = $('resultBest');
+    if (lastBest && lastBest.isNew) {
+      setText(best, lastBest.prev > 0 ? `최고 기록 갱신! (이전 ${num(lastBest.prev)}점)` : '첫 기록이 저장되었습니다.');
+    } else if (lastBest) {
+      setText(best, `${currentDiff().label} 최고 기록 ${num(lastBest.best)}점`);
+    }
+    best.dataset.new = String(Boolean(lastBest && lastBest.isNew));
     $('resultStats').replaceChildren(
       ...rows.map(([name, value]) => el('div', {}, el('dt', { text: name }), el('dd', { text: value }))),
     );
   }
 
+  syncSaveDebug();
   syncHud();
   draw();
 }
@@ -455,6 +493,7 @@ function buildStaticUi() {
         { type: 'button', role: 'radio', 'data-id': id, 'aria-checked': 'false' },
         el('span', { class: 'name', text: d.label }),
         el('span', { class: 'sub', text: `${d.keys.length}키 · ${d.keyLabels.join(' ')}` }),
+        el('span', { class: 'best' }),
       ),
     ),
   );
@@ -594,8 +633,82 @@ function clearLog() {
   syncLog();
 }
 
+// ───────────────────────── 저장 (카드 4) ─────────────────────────
+
+const SAVE_NOTICE = {
+  empty: () => '저장값이 비어 있어 기본값으로 시작했습니다.',
+  corrupt: (p) => `저장값이 손상되어(${p.join(', ')}) 기본값으로 시작했습니다.`,
+  repaired: (p) => `저장값 일부(${p.join(', ')})가 잘못되어 그 항목만 기본값으로 바꿨습니다.`,
+  unavailable: () => '이 브라우저에서는 기록을 저장할 수 없어 이번 접속 동안만 남습니다.',
+};
+
+function syncSaveNotice() {
+  const node = $('saveNotice');
+  let text = '';
+  if (!saveInfo.writeOk || saveInfo.status === 'unavailable') text = SAVE_NOTICE.unavailable();
+  else if (saveInfo.showNotice && SAVE_NOTICE[saveInfo.status]) text = SAVE_NOTICE[saveInfo.status](saveInfo.problems);
+  setText(node, text);
+  node.hidden = !text;
+}
+
+// 저장된 최고 기록을 기본값으로 되돌린다. 마지막 난이도는 그대로 둔다.
+function clearBest() {
+  if (app.state !== 'ready') return;
+  if (!window.confirm('난이도별 최고 점수를 모두 지웁니다. 되돌릴 수 없습니다.')) return;
+  persist.best = defaultPersist().best;
+  savePersist();
+  syncAll();
+}
+
+// 검사 도구: 다음 새로고침 때 불러올 저장값을 일부러 만든다
+const SAVE_SAMPLES = {
+  none: { text: null, label: '저장값 없음(처음 접속)' },
+  empty: { text: '', label: '빈 저장값' },
+  broken: { text: '{"v":1,"difficulty":"normal","best":{"easy":92', label: '깨진 JSON' },
+  partial: {
+    text: '{"v":1,"difficulty":"insane","best":{"easy":9240,"normal":"15680","hard":-5}}',
+    label: '일부 손상(난이도 이름, Normal·Hard 점수)',
+  },
+  normal: { text: '{"v":1,"difficulty":"normal","best":{"easy":9240,"normal":15680,"hard":2510}}', label: '정상 예시' },
+};
+
+const STATUS_LABEL = {
+  ok: '정상 저장값을 불러옴',
+  new: '저장값 없음 → 기본값',
+  empty: '빈 저장값 → 기본값',
+  corrupt: '손상된 저장값 → 기본값',
+  repaired: '일부 손상 → 그 항목만 기본값',
+  unavailable: '저장소를 쓸 수 없음 → 기본값(메모리만)',
+};
+
+function syncSaveDebug(message) {
+  if (!logging) return;
+  const problems = saveInfo.problems.length ? ` (${saveInfo.problems.join(', ')})` : '';
+  setText($('saveStatus'), `이번 접속 불러오기: ${STATUS_LABEL[saveInfo.status]}${problems}`);
+  setText($('saveRaw'), `지금 저장값: ${readSaveText()}`);
+  if (message !== undefined) setText($('saveOut'), message);
+}
+
+function plantSave(kind) {
+  const sample = SAVE_SAMPLES[kind];
+  const ok = writeSaveText(sample.text);
+  syncSaveDebug(
+    ok
+      ? `"${sample.label}"을 넣었습니다. 새로고침(F5)하면 이 저장값으로 시작합니다. 그 전에 난이도를 바꾸거나 판을 끝내면 덮어씁니다.`
+      : '저장소를 쓸 수 없어 넣지 못했습니다.',
+  );
+}
+
 function boot() {
   buildStaticUi();
+
+  // 보존 값 불러오기: 어떤 저장값이 와도 쓸 수 있는 값으로 시작한다 (T02-C24, C25)
+  const loaded = loadSave();
+  Object.assign(persist, loaded.data);
+  saveInfo.status = loaded.status;
+  saveInfo.problems = loaded.problems;
+  if (['empty', 'corrupt', 'repaired'].includes(loaded.status)) savePersist(); // 고친 값을 바로 다시 저장
+
   app.run = createRun(persist.difficulty);
 
   // 리스너는 여기서 한 번만 등록한다 (재시작 때 다시 등록하지 않음)
@@ -604,6 +717,7 @@ function boot() {
   onClick($('btnResume'), resumeGame);
   onClick($('btnQuit'), toReady);
   onClick($('btnAgain'), toReady);
+  onClick($('btnBestClear'), clearBest);
   for (const button of $('diffButtons').children) {
     onClick(button, () => selectDifficulty(button.dataset.id));
   }
@@ -633,12 +747,18 @@ function boot() {
     onClick($('btnLogCsv'), () => playlog.downloadCsv());
     onClick($('btnLogClear'), clearLog);
     syncLog();
+    for (const button of document.querySelectorAll('[data-save-sample]')) {
+      onClick(button, () => plantSave(button.dataset.saveSample));
+    }
+    syncSaveDebug();
     window.__rhythm = {
       lastBurst,
       session,
       CONFIG,
       app,
       persist,
+      saveInfo,
+      readSaveText,
       transport,
       music,
       songTime: () => transport.timeAt(performance.now()),

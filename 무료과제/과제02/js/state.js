@@ -4,15 +4,22 @@
 //
 // 값은 두 묶음으로 나눈다.
 //   run     : 현재 판의 값. 새 판을 시작할 때마다 createRun()으로 통째로 새로 만든다. (T02-C08, C09, C22)
-//   persist : 판이 바뀌어도 유지하는 값. (카드 4에서 localStorage에 저장한다. 지금은 메모리에만 있다.)
+//   persist : 판이 바뀌어도 유지하는 값. 브라우저(localStorage)에 저장해서 재접속 뒤에도 남는다. (T02-C23)
+//             저장·불러오기와 검증은 save.js가 맡는다.
 
 import { CONFIG } from './config.js';
 import { buildChart } from './chart.js';
 
-// 보존하는 값
-export const persist = {
-  difficulty: 'easy', // 마지막으로 고른 난이도
-};
+// 보존하는 값의 기본값. 처음 접속했거나 저장값이 비었거나 손상됐을 때 이 값으로 시작한다. (T02-C24, C25)
+export function defaultPersist() {
+  return {
+    difficulty: 'easy', // 마지막으로 고른 난이도
+    best: { easy: 0, normal: 0, hard: 0 }, // 난이도별 최고 점수 (CLEAR·GAME OVER로 끝난 판만. 중간에 그만둔 판은 제외)
+  };
+}
+
+// 보존하는 값 (실제 값은 시작할 때 저장값에서 불러와 채운다)
+export const persist = defaultPersist();
 
 // 앱 전체에서 하나뿐인 상태
 export const app = {

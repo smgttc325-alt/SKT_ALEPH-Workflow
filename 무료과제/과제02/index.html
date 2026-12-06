@@ -38,6 +38,9 @@
             <div class="diffs" id="diffButtons" role="radiogroup" aria-label="난이도"></div>
             <button type="button" class="primary" id="btnStart"><span id="btnStartLabel">시작</span> <kbd>Enter</kbd></button>
             <p class="hint"><kbd>←</kbd> <kbd>→</kbd> 로 난이도를 바꿉니다. 레인 키를 눌러 보면 아래 키 표시에 불이 들어옵니다.</p>
+            <!-- 저장값이 비었거나 손상되어 기본값으로 시작했을 때 알린다 (T02-C24, C25) -->
+            <p class="save-notice" id="saveNotice" role="status" hidden></p>
+            <button type="button" class="link" id="btnBestClear">최고 기록 지우기</button>
           </div>
 
           <div class="card" id="ovPaused" hidden>
@@ -50,6 +53,7 @@
           <div class="card" id="ovResult" hidden>
             <h2 id="resultTitle">CLEAR</h2>
             <p class="hint" id="resultDesc"></p>
+            <p class="result-best" id="resultBest"></p>
             <dl class="stats" id="resultStats"></dl>
             <button type="button" class="primary" id="btnAgain">다시 하기 <kbd>Enter</kbd></button>
           </div>
@@ -104,6 +108,19 @@
             <button type="button" id="btnLogCsv">CSV 내보내기</button>
             <button type="button" id="btnLogClear">기록 지우기</button>
           </div>
+
+          <!-- 저장 검사 (카드 4, T02-C22 ~ C25): 다음 새로고침 때 불러올 저장값을 일부러 만든다 -->
+          <h2>저장 검사</h2>
+          <p class="debug-out" id="saveStatus"></p>
+          <p class="debug-out save-raw" id="saveRaw"></p>
+          <div class="debug-row">
+            <button type="button" data-save-sample="normal">정상 예시</button>
+            <button type="button" data-save-sample="none">저장값 없음</button>
+            <button type="button" data-save-sample="empty">빈 값</button>
+            <button type="button" data-save-sample="broken">깨진 JSON</button>
+            <button type="button" data-save-sample="partial">일부 손상</button>
+          </div>
+          <p class="debug-out" id="saveOut">버튼을 누른 뒤 새로고침(F5)하면 그 저장값으로 시작합니다.</p>
         </section>
       </aside>
     </main>

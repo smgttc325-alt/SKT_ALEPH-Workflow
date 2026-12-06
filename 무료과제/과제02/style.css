@@ -202,6 +202,32 @@ button.primary kbd { background: #17130a; border-color: #17130a; color: var(--ac
 .diffs button .sub { color: var(--muted); font-size: 12px; }
 .diffs button[aria-checked="true"] { border-color: var(--accent); background: #2a2616; }
 .diffs button[aria-checked="true"] .name { color: var(--accent); }
+.diffs button .best { color: var(--muted); font-size: 12px; }
+.diffs button[aria-checked="true"] .best { color: var(--text); }
+
+.save-notice {
+  padding: 6px 10px;
+  border: 1px solid #5a4a1c;
+  border-radius: 6px;
+  background: #241f10;
+  color: var(--text);
+  font-size: 13px;
+}
+.save-notice[hidden] { display: none; }
+button.link {
+  justify-self: center;
+  padding: 2px 6px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: underline;
+}
+button.link:hover:not(:disabled) { color: var(--text); }
+button.link:disabled { visibility: hidden; }
+.result-best { font-weight: 600; }
+.result-best[data-new="true"] { color: var(--accent); }
+.save-raw { word-break: break-all; font-family: ui-monospace, Consolas, monospace; }
 
 .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; text-align: left; }
 .stats > div { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid var(--line); }
