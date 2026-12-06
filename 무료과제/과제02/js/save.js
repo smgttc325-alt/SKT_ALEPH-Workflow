@@ -1,7 +1,8 @@
 // 보존 값(persist) 저장과 안전한 불러오기 (카드 4: T02-C23 ~ C25)
 //
 // 저장 형식: localStorage 키 하나에 버전 필드를 넣은 JSON
-//   { "v": 1, "difficulty": "normal", "best": { "easy": 9240, "normal": 15680, "hard": 0 } }
+//   { "v": 1, "difficulty": "normal", "best": { "easy": 9240, "normal": 15680, "hard": 0 },
+//     "options": { "hitSound": true, "reduceMotion": false } }
 //
 // 불러올 때는 절대 예외를 밖으로 내보내지 않는다. 결과는 항상 쓸 수 있는 값이다.
 //   저장값 없음(처음 접속)  → 기본값 (state.js의 defaultPersist)
@@ -14,6 +15,8 @@
 //   v          : 1이어야 한다 (다르면 형식을 알 수 없으므로 전체 기본값)
 //   difficulty : CONFIG.difficultyOrder 안의 값
 //   best.<난이도> : 0 이상의 정수, 그 난이도에서 낼 수 있는 최고 점수(노트 수 × Perfect 점수) 이하
+//   options.hitSound, options.reduceMotion : true 또는 false
+// 항목이 아예 없으면(예: 옵션이 생기기 전에 저장한 값) 손상으로 보지 않고 그 항목만 기본값을 쓴다.
 
 import { CONFIG } from './config.js';
 import { buildChart } from './chart.js';
@@ -81,6 +84,18 @@ export function loadSave() {
     problems.push('최고 점수 전체');
   }
 
+  const OPTION_LABEL = { hitSound: '타격음 옵션', reduceMotion: '움직임 줄이기 옵션' };
+  if (isPlainObject(parsed.options)) {
+    for (const key of Object.keys(OPTION_LABEL)) {
+      const value = parsed.options[key];
+      if (value === undefined) continue;
+      if (typeof value === 'boolean') data.options[key] = value;
+      else problems.push(OPTION_LABEL[key]);
+    }
+  } else if (parsed.options !== undefined) {
+    problems.push('옵션 전체');
+  }
+
   return { data, status: problems.length ? 'repaired' : 'ok', problems };
 }
 
@@ -90,6 +105,7 @@ export function writeSave(persist) {
     v: SAVE_VERSION,
     difficulty: persist.difficulty,
     best: { ...persist.best },
+    options: { ...persist.options },
   };
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(payload));

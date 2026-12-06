@@ -15,7 +15,20 @@ export function defaultPersist() {
   return {
     difficulty: 'easy', // 마지막으로 고른 난이도
     best: { easy: 0, normal: 0, hard: 0 }, // 난이도별 최고 점수 (CLEAR·GAME OVER로 끝난 판만. 중간에 그만둔 판은 제외)
+    options: {
+      hitSound: true, // 타격음 (카드 5)
+      reduceMotion: systemReducesMotion(), // 움직임 줄이기 (카드 5). 기본값은 운영체제의 "애니메이션 줄이기" 설정을 따른다
+    },
   };
+}
+
+// 운영체제에서 애니메이션 줄이기를 켜 두었는지 (prefers-reduced-motion)
+export function systemReducesMotion() {
+  try {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  } catch {
+    return false;
+  }
 }
 
 // 보존하는 값 (실제 값은 시작할 때 저장값에서 불러와 채운다)

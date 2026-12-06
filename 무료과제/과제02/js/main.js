@@ -10,6 +10,7 @@ import { renderSong, canRender } from './synth.js';
 import { bindInput } from './input.js';
 import { createRenderer } from './render.js';
 import * as playlog from './playlog.js';
+import { fx, onHit, onMiss, onResult, resultActive, clearFx } from './fx.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -33,6 +34,7 @@ const renderer = createRenderer($('field'));
 let rafId = 0; // 게임 루프는 항상 하나만 돈다
 let lastFrameAt = 0; // 마지막으로 프레임을 처리한 시각(ms)
 let lastAdvanceAt = 0; // 곡 시각이 마지막으로 앞으로 간 시각(ms)
+let fxRafId = 0; // 결과 연출 그리기 (판이 끝난 뒤 1초 동안만. 게임 루프와 동시에 돌지 않는다)
 
 // 곡 준비 상태: 페이지를 열 때 곡을 한 번 미리 녹음한다.
 //   loading  : 녹음 중 (시작 버튼을 잠근다)
@@ -75,6 +77,7 @@ function stepDifficulty(delta) {
 function startGame() {
   if (app.state !== 'ready' || music.status === 'loading') return;
   stopLoop();
+  stopResultFx();
   transport.stop();
   app.run = createRun(persist.difficulty);
   session.rounds += 1;
@@ -111,6 +114,7 @@ function endGame(result) {
   if (logging) logRound(result === 'won' ? 'CLEAR' : 'GAME OVER');
   updateBest();
   setState(result);
+  startResultFx(result === 'won');
 }
 
 // won / lost / paused → ready. 루프와 소리를 정리하고 run을 초기화한다.
@@ -118,6 +122,7 @@ function toReady() {
   if (app.state !== 'won' && app.state !== 'lost' && app.state !== 'paused') return;
   if (logging && app.state === 'paused') logRound('중단');
   stopLoop();
+  stopResultFx();
   transport.stop();
   app.run = createRun(persist.difficulty);
   setState('ready');
@@ -197,7 +202,7 @@ function frame() {
 // 곡 시각 t까지 진행: 놓친 노트 처리와 종료 판단
 function advance(t) {
   const run = app.run;
-  sweepMisses(run, currentDiff(), t);
+  if (sweepMisses(run, currentDiff(), t)) onMiss(performance.now(), persist.options);
   while (run.firstAlive < run.notes.length && run.notes[run.firstAlive].judged) run.firstAlive += 1;
 
   if (run.hp <= 0) endGame('lost');
@@ -215,12 +220,13 @@ function hitLane(lane, perfMs) {
   }
   run.presses += 1;
   const t = transport.timeAt(perfMs);
-  sweepMisses(run, currentDiff(), t);
+  if (sweepMisses(run, currentDiff(), t)) onMiss(performance.now(), persist.options);
   if (run.hp <= 0) {
     endGame('lost');
     return;
   }
-  applyHit(run, currentDiff(), lane, t);
+  const grade = applyHit(run, currentDiff(), lane, t);
+  if (grade) onHit(lane, grade, performance.now(), persist.options, transport.playHit()); // 효과 이벤트: 노트를 침 (T02-C26)
 }
 
 // 처리한 키면 true (브라우저 기본 동작을 막는다)
@@ -248,6 +254,12 @@ function onKeyDown(code, perfMs) {
     case 'KeyR':
       if (app.state === 'paused' || app.state === 'won' || app.state === 'lost') toReady();
       else return false;
+      return true;
+    case 'KeyM':
+      setOption('hitSound', !persist.options.hitSound);
+      return true;
+    case 'KeyV':
+      setOption('reduceMotion', !persist.options.reduceMotion);
       return true;
     case 'ArrowLeft':
     case 'ArrowRight':
@@ -317,7 +329,16 @@ function el(tag, props = {}, ...children) {
 const kbd = (label) => el('kbd', { text: label });
 
 function draw() {
-  renderer.draw({ state: app.state, run: app.run, diff: currentDiff(), song: CONFIG.song, held });
+  renderer.draw({
+    state: app.state,
+    run: app.run,
+    diff: currentDiff(),
+    song: CONFIG.song,
+    held,
+    fx,
+    now: performance.now(),
+    reduceMotion: persist.options.reduceMotion,
+  });
 }
 
 function syncHud() {
@@ -348,6 +369,10 @@ function syncHud() {
   setText(hud.presses, `${run.presses}회`);
   setText(hud.time, `${clock(Math.min(run.t, run.songLength))} / ${clock(run.songLength)}`);
   syncSession();
+  if (logging) {
+    const c = fx.counts;
+    setText($('fxCounts'), `효과 실행 횟수: 빛줄기 ${c.beam} · 글자 팝업 ${c.popup} · 타격음 ${c.hitSound} · 결과 연출 ${c.result}`);
+  }
 
   let notice = '';
   if (run.silent || music.status === 'none') notice = '오디오를 시작할 수 없어 소리 없이 진행합니다.';
@@ -633,6 +658,63 @@ function clearLog() {
   syncLog();
 }
 
+// ───────────────────────── 효과와 옵션 (카드 5) ─────────────────────────
+
+// 결과 연출: 판이 끝난 순간 1번 (T02-C26). 움직임 줄이기면 하지 않는다.
+function startResultFx(won) {
+  stopResultFx();
+  if (!onResult(won, performance.now(), persist.options)) return;
+  const card = $('ovResult');
+  card.classList.remove('fx-pop');
+  void card.offsetWidth; // 같은 클래스를 다시 붙여도 애니메이션이 처음부터 돌게 한다
+  card.classList.add('fx-pop');
+  const tick = () => {
+    fxRafId = 0;
+    draw();
+    if (resultActive(performance.now()) && (app.state === 'won' || app.state === 'lost')) {
+      fxRafId = requestAnimationFrame(tick);
+    } else {
+      fx.result = null;
+      draw();
+    }
+  };
+  fxRafId = requestAnimationFrame(tick);
+}
+
+// 진행 중인 효과를 모두 멈춘다
+function stopResultFx() {
+  if (fxRafId) cancelAnimationFrame(fxRafId);
+  fxRafId = 0;
+  $('ovResult').classList.remove('fx-pop');
+  clearFx();
+}
+
+const OPTION_INFO = {
+  hitSound: { button: 'optHitSound', on: '켜짐', off: '꺼짐' },
+  reduceMotion: { button: 'optReduceMotion', on: '켜짐', off: '꺼짐' },
+};
+
+// 옵션 바꾸기: 바로 적용하고 저장한다 (T02-C27)
+function setOption(name, value) {
+  persist.options[name] = value;
+  savePersist();
+  applyOptions();
+}
+
+function applyOptions() {
+  const { hitSound, reduceMotion } = persist.options;
+  transport.setHitSound(hitSound); // 끄면 나는 중인 타격음도 바로 멈춤
+  if (reduceMotion) stopResultFx(); // 켜면 진행 중인 빛줄기·팝업·결과 연출을 바로 멈춤
+  document.body.classList.toggle('reduce-motion', reduceMotion);
+  for (const [name, info] of Object.entries(OPTION_INFO)) {
+    const button = $(info.button);
+    const on = persist.options[name];
+    button.setAttribute('aria-checked', String(on));
+    setText(button.querySelector('.opt-state'), on ? info.on : info.off);
+  }
+  draw();
+}
+
 // ───────────────────────── 저장 (카드 4) ─────────────────────────
 
 const SAVE_NOTICE = {
@@ -718,6 +800,8 @@ function boot() {
   onClick($('btnQuit'), toReady);
   onClick($('btnAgain'), toReady);
   onClick($('btnBestClear'), clearBest);
+  onClick($('optHitSound'), () => setOption('hitSound', !persist.options.hitSound));
+  onClick($('optReduceMotion'), () => setOption('reduceMotion', !persist.options.reduceMotion));
   for (const button of $('diffButtons').children) {
     onClick(button, () => selectDifficulty(button.dataset.id));
   }
@@ -731,6 +815,7 @@ function boot() {
   window.addEventListener('resize', refit);
 
   renderer.resize();
+  applyOptions();
   syncAll();
   prepareMusic();
 
@@ -759,6 +844,7 @@ function boot() {
       persist,
       saveInfo,
       readSaveText,
+      fx,
       transport,
       music,
       songTime: () => transport.timeAt(performance.now()),
@@ -779,6 +865,7 @@ function boot() {
           music: music.status,
           playingMusic: transport.usingMusic(),
           loopRunning: rafId !== 0,
+          fxLoopRunning: fxRafId !== 0,
         };
       },
     };

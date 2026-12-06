@@ -26,6 +26,12 @@
         <ol id="rules"></ol>
         <h2>조작</h2>
         <dl id="controls"></dl>
+        <!-- 옵션 (T02-C27): 언제든 클릭하거나 단축키로 바꾼다. 바로 적용되고 저장된다 -->
+        <h2>옵션</h2>
+        <div class="options">
+          <button type="button" role="switch" id="optHitSound" aria-checked="true"><span class="opt-name">타격음</span><span class="opt-state">켜짐</span><kbd>M</kbd></button>
+          <button type="button" role="switch" id="optReduceMotion" aria-checked="false"><span class="opt-name">움직임 줄이기</span><span class="opt-state">꺼짐</span><kbd>V</kbd></button>
+        </div>
       </aside>
 
       <section class="stage" aria-label="플레이 화면">
@@ -98,6 +104,8 @@
           <h2>검사 도구</h2>
           <button type="button" id="btnBurst">같은 키 10회 입력 (1초)</button>
           <p class="debug-out" id="burstResult">플레이 중에 누르면 첫 레인 키를 100ms 간격으로 10번 보냅니다.</p>
+          <!-- 효과 검사 (카드 5, T02-C26): 효과가 실제로 실행된 횟수 -->
+          <p class="debug-out" id="fxCounts"></p>
 
           <!-- 플레이 기록 (카드 3, T02-C18 ~ C21): 판이 끝날 때마다 자동으로 쌓인다 -->
           <h2>플레이 기록</h2>

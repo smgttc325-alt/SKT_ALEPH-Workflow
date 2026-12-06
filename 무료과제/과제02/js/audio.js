@@ -18,6 +18,10 @@ let source = null; // 지금 재생 중인 소리 (한 번에 하나뿐)
 let track = null; // 만들어 둔 클릭음 트랙 (곡을 만들지 못했을 때 대신 쓴다)
 let trackKey = '';
 let music = null; // synth.js가 미리 녹음해 둔 곡
+let sfxGain = null; // 타격음 전용 음량 (카드 5). 끄면 0으로 바로 내려서 나는 중인 소리도 멈춘다
+let hitBuffer = null; // 타격음 (처음 쓸 때 한 번 만든다)
+let sfxOn = true;
+const SFX_VOLUME = 0.32;
 let musicKey = '';
 
 // 곡과 박자가 맞는지 확인하는 열쇠. 설정이 바뀌면 녹음해 둔 곡을 쓰지 않는다.
@@ -32,6 +36,9 @@ function getContext() {
     master = ctx.createGain();
     master.gain.value = 0.5;
     master.connect(ctx.destination);
+    sfxGain = ctx.createGain();
+    sfxGain.gain.value = sfxOn ? SFX_VOLUME : 0;
+    sfxGain.connect(ctx.destination);
   } catch {
     ctx = null;
   }
@@ -98,6 +105,24 @@ function getClickTrack(song) {
   return buffer;
 }
 
+// 타격음: 짧은 '틱' (높은 사인파 + 아주 짧은 잡음, 40ms)
+function getHitBuffer() {
+  if (hitBuffer) return hitBuffer;
+  const sr = ctx.sampleRate;
+  const length = Math.floor(0.04 * sr);
+  const buffer = ctx.createBuffer(1, length, sr);
+  const data = buffer.getChannelData(0);
+  let seed = 7;
+  for (let n = 0; n < length; n++) {
+    seed = (seed * 16807) % 2147483647;
+    const noise = (seed / 2147483647) * 2 - 1;
+    const env = Math.min(1, n / (0.001 * sr)) * Math.exp(-n / (0.006 * sr));
+    data[n] = (Math.sin((2 * Math.PI * 2093 * n) / sr) * 0.7 + noise * 0.3 * Math.exp(-n / (0.002 * sr))) * env;
+  }
+  hitBuffer = buffer;
+  return buffer;
+}
+
 export const transport = {
   mode: 'perf', // 'audio': 오디오 시계 / 'perf': 무음 시계
   song: null,
@@ -154,6 +179,27 @@ export const transport = {
   // 일시정지: 소리를 멈춘다. 곡 시각은 호출한 쪽(run.t)이 기억한다.
   pause() {
     stopSource();
+  },
+
+  // 타격음 켜기·끄기. 끌 때는 음량을 바로 0으로 내려서 나는 중인 소리도 멈춘다. (T02-C27)
+  setHitSound(on) {
+    sfxOn = on;
+    if (sfxGain) sfxGain.gain.setValueAtTime(on ? SFX_VOLUME : 0, ctx.currentTime);
+  },
+
+  // 타격음 1번. 실제로 소리를 냈으면 true (꺼져 있거나 소리를 낼 수 없으면 false)
+  playHit() {
+    if (!sfxOn || this.mode !== 'audio' || !ctx || ctx.state !== 'running') return false;
+    try {
+      const node = ctx.createBufferSource();
+      node.buffer = getHitBuffer();
+      node.connect(sfxGain);
+      node.onended = () => node.disconnect();
+      node.start();
+      return true;
+    } catch {
+      return false;
+    }
   },
 
   // 판 종료·초기화: 소리를 정리한다.

@@ -1,4 +1,4 @@
-/* 리듬 양성소: 카드 1 단계 스타일 (움직이는 효과 없음) */
+/* 리듬 양성소 스타일. 움직이는 효과는 결과 카드 등장(.fx-pop) 하나뿐이고, 움직임 줄이기를 켜면 쓰지 않는다 */
 
 :root {
   color-scheme: dark;
@@ -176,6 +176,28 @@ kbd {
 .card h2 { font-size: 24px; }
 .card .hint { color: var(--muted); }
 
+/* 효과: 결과 카드 등장 (판이 끝난 순간 1번). 움직임 줄이기를 켜면 클래스를 떼서 바로 멈춘다 */
+.card.fx-pop { animation: fx-pop 0.35s ease-out 1; }
+@keyframes fx-pop {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+.reduce-motion .card.fx-pop { animation: none; }
+
+/* 옵션 */
+.options { display: grid; gap: 6px; }
+.options button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  text-align: left;
+}
+.options .opt-state { color: var(--muted); font-size: 12px; }
+.options button[aria-checked="true"] { border-color: var(--great); }
+.options button[aria-checked="true"] .opt-state { color: var(--great); font-weight: 600; }
+
 #resultTitle[data-result="won"] { color: var(--great); }
 #resultTitle[data-result="lost"] { color: var(--miss); }
 
@@ -307,6 +329,9 @@ button.link:disabled { visibility: hidden; }
   .notice { margin-top: 8px; padding: 6px 8px; }
   .debug { margin-top: 8px; }
   .debug button { padding: 4px 8px; }
+  .options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .options button { gap: 4px; padding: 3px 6px; font-size: 12px; }
+  .options .opt-state { font-size: 11px; }
 }
 
 /* 좁은 창: 세로로 쌓는다 (가로 스크롤 방지) */
