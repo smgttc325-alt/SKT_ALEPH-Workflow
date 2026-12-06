@@ -3,7 +3,7 @@
 떨어지는 노트를 판정선에서 치는 브라우저 리듬 게임. SKT ALEPH 무료 과제 02 결과물이다.
 
 - 플레이: <https://smgttc325-alt.github.io/SKT_ALEPH-Workflow/%EB%AC%B4%EB%A3%8C%EA%B3%BC%EC%A0%9C/%EA%B3%BC%EC%A0%9C02/>
-- 진행 상태: 카드 1(한 판의 흐름) 구현, 카드 2(PC 환경 안정성) 검사 완료(`evidence/stability-check.md`), 카드 3(플레이 기록 비교) 변경 전 10판 완료·변경 후 기록 중.
+- 진행 상태: 카드 1(한 판의 흐름) 구현, 카드 2(PC 환경 안정성) 검사 완료(`evidence/stability-check.md`), 카드 3(플레이 기록 비교) 완료(`evidence/difficulty-compare.md`, `evidence/playlog.csv`).
 - 곡: 코드로 만든 곡 '기초 훈련' (120 BPM, 1분 4초). 외부 음원 파일 없이 브라우저가 페이지를 열 때 직접 합성한다. 노트는 곡에서 실제로 소리가 나는 자리(킥, 스네어, 멜로디 등)에만 놓인다.
 - 설치와 로그인 없이 브라우저에서 바로 실행된다. 빌드 도구와 외부 라이브러리를 쓰지 않는다.
 
@@ -11,7 +11,7 @@
 
 - 노트가 노란 판정선에 닿는 순간 그 줄의 키를 누른다.
 - 판정: Perfect ±40ms · Great ±80ms · Good ±120ms. 놓치면 Miss.
-- Miss는 콤보를 0으로 만들고 HP를 깎는다 (Easy −6% · Normal −7% · Hard −8%). Normal 값은 카드 3에서 −10%와 비교하는 중이다(`evidence/difficulty-compare.md`).
+- Miss는 콤보를 0으로 만들고 HP를 깎는다 (Easy −6% · Normal −7% · Hard −8%). Normal 값은 카드 3에서 −10%와 10판씩 비교한 뒤 −7%로 정했다(`evidence/difficulty-compare.md`).
 - 콤보가 기준(Easy 30 · Normal 50 · Hard 70) 이상이면 Perfect·Great마다 HP +1%.
 - 성공: 곡이 끝날 때까지 HP가 남으면 CLEAR. 실패: HP 0%면 GAME OVER.
 - 노트가 없을 때 누른 키는 감점되지 않는다.
