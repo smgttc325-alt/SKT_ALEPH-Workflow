@@ -46,6 +46,9 @@ export function createRun(difficultyId) {
     combo: 0,
     maxCombo: 0,
     hp: CONFIG.hp.start,
+    minHp: CONFIG.hp.start, // 이번 판에서 가장 낮았던 HP (플레이 기록용)
+    pauses: 0, // 이번 판에서 일시정지한 횟수 (플레이 기록용)
+    usedTool: false, // 검사 도구로 보낸 입력이 섞였는지 (플레이 기록에서 통계 제외)
     counts: { perfect: 0, great: 0, good: 0, miss: 0 },
     presses: 0, // 레인 키 입력을 처리한 횟수 (입력 1회 = 1 증가)
     lastJudge: null, // { grade, lane, dt }

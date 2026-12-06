@@ -24,6 +24,7 @@ export function sweepMisses(run, diff, t) {
       run.counts.miss += 1;
       run.combo = 0;
       run.hp = Math.max(0, run.hp - diff.missDamage);
+      if (run.hp < run.minHp) run.minHp = run.hp;
       run.lastJudge = { grade: 'miss', lane, dt: null };
       missed += 1;
       i += 1;

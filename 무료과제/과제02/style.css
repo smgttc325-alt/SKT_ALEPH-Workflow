@@ -246,6 +246,10 @@ button.primary kbd { background: #17130a; border-color: #17130a; color: var(--ac
 .debug[hidden] { display: none; }
 .debug button { width: 100%; font-size: 12px; padding: 6px 8px; }
 .debug-out { margin-top: 6px; color: var(--muted); font-size: 12px; }
+.debug-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.log-batches { margin: 6px 0 0; padding-left: 1.1em; color: var(--muted); font-size: 12px; }
+.log-batches li { margin-bottom: 2px; }
+.log-batches li.current { color: var(--text); }
 
 .notice {
   margin-top: 12px;

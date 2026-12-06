@@ -8,6 +8,7 @@ import { transport } from './audio.js';
 import { renderSong, canRender } from './synth.js';
 import { bindInput } from './input.js';
 import { createRenderer } from './render.js';
+import * as playlog from './playlog.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -41,6 +42,9 @@ const music = { status: 'loading', renderMs: 0 };
 
 // 이번 접속 기록 (run도 persist도 아니다: 새로고침하면 처음부터). 10분 연속 실행 검사용
 const session = { bootAt: performance.now(), rounds: 0 };
+
+// 플레이 기록(카드 3)은 검사 모드에서만 남긴다
+let logging = false;
 
 const currentDiff = () => CONFIG.difficulties[app.run.difficulty];
 
@@ -76,6 +80,7 @@ function pauseGame(reason) {
   if (app.state !== 'playing') return;
   stopLoop();
   transport.pause();
+  app.run.pauses += 1;
   app.pauseReason = reason;
   setState('paused');
 }
@@ -94,12 +99,14 @@ function resumeGame() {
 function endGame(result) {
   stopLoop();
   if (result === 'lost') transport.stop();
+  if (logging) logRound(result === 'won' ? 'CLEAR' : 'GAME OVER');
   setState(result);
 }
 
 // won / lost / paused → ready. 루프와 소리를 정리하고 run을 초기화한다.
 function toReady() {
   if (app.state !== 'won' && app.state !== 'lost' && app.state !== 'paused') return;
+  if (logging && app.state === 'paused') logRound('중단');
   stopLoop();
   transport.stop();
   app.run = createRun(persist.difficulty);
@@ -358,6 +365,7 @@ function syncAll() {
     for (const row of document.querySelectorAll('#controls .keys-row')) {
       row.classList.toggle('current', row.dataset.id === persist.difficulty);
     }
+    syncLog(); // 고른 난이도의 설정 묶음 표시
   }
 
   if (state === 'paused') {
@@ -527,6 +535,7 @@ function runBurst() {
       finish(true);
       return;
     }
+    run.usedTool = true; // 이 판은 플레이 기록 통계에서 뺀다
     window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true }));
     window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
     sent += 1;
@@ -534,6 +543,55 @@ function runBurst() {
     else finish(false);
   };
   fire();
+}
+
+// 플레이 기록 (T02-C18 ~ C21): 판이 끝나거나 그만둘 때 한 줄씩 남긴다
+function logRound(result) {
+  playlog.recordRound(app.run, result, accuracyOf(app.run));
+  syncLog();
+}
+
+const num = (n) => Math.round(n).toLocaleString('ko-KR');
+
+function syncLog() {
+  if (!logging) return;
+  const fp = playlog.fingerprintOf(persist.difficulty);
+  const stats = playlog.batchStats();
+  const current = stats.find((s) => s.fp === fp);
+  const name = current ? current.name : playlog.batchOf(fp);
+  setText(
+    $('logCurrent'),
+    `지금 설정 = 묶음 ${name} (${current ? current.n : 0}/${playlog.target}판): ${playlog.summaryOf(persist.difficulty)}`,
+  );
+
+  $('logBatches').replaceChildren(
+    ...stats.map((s) => {
+      let text = `${s.name} · ${s.difficulty}: ${s.n}판 · CLEAR ${s.clear} · GAME OVER ${s.over}`;
+      if (s.score) text += ` · 점수 중앙값 ${num(s.score.median)} (${num(s.score.min)}~${num(s.score.max)})`;
+      if (s.playSec) text += ` · 시간 중앙값 ${clock(s.playSec.median)} (${clock(s.playSec.min)}~${clock(s.playSec.max)})`;
+      if (s.overTop) text += ` · GAME OVER 최다 구간 ${s.overTop[0]}(${s.overTop[1]}판)`;
+      if (s.excluded) text += ` · 통계 제외 ${s.excluded}판`;
+      return el('li', { text, class: s.fp === fp ? 'current' : '' });
+    }),
+  );
+
+  const last = playlog.last();
+  setText(
+    $('logLast'),
+    last
+      ? `마지막 기록: ${last.no}번 ${last.result} · ${num(last.score)}점 · ${clock(last.playSec)}${last.endSection ? ` (${last.endSection})` : ''}${last.usedTool ? ' · 검사 도구 사용(통계 제외)' : ''}`
+      : '아직 기록이 없습니다. 판이 끝날 때마다 자동으로 쌓입니다.',
+  );
+  $('btnLogCsv').disabled = playlog.count() === 0;
+  $('btnLogClear').disabled = playlog.count() === 0;
+}
+
+function clearLog() {
+  const n = playlog.count();
+  if (!n) return;
+  if (!window.confirm(`플레이 기록 ${n}건을 지웁니다. 되돌릴 수 없습니다.\nCSV를 먼저 내보냈는지 확인하세요.`)) return;
+  playlog.clearLog();
+  syncLog();
 }
 
 function boot() {
@@ -570,6 +628,11 @@ function boot() {
   if (local || new URLSearchParams(location.search).has('debug')) {
     $('debugTools').hidden = false;
     onClick($('btnBurst'), runBurst);
+    logging = true;
+    playlog.initPlaylog();
+    onClick($('btnLogCsv'), () => playlog.downloadCsv());
+    onClick($('btnLogClear'), clearLog);
+    syncLog();
     window.__rhythm = {
       lastBurst,
       session,

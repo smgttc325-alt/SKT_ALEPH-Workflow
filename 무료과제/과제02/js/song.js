@@ -59,6 +59,31 @@ function sectionAt(bar) {
   return { name: 'verse', index: 0, length: 8 };
 }
 
+const SECTION_LABEL = { intro: '인트로', verse: '벌스', build: '고조', chorus: '후렴', break: '간주' };
+
+/**
+ * 마디 번호(0부터)가 속한 구간의 이름. 같은 구간이 두 번 이상 나오면 번호를 붙인다 (후렴1, 후렴2).
+ * 플레이 기록에서 Miss가 몰린 곳과 GAME OVER 지점을 적을 때 쓴다.
+ * @param {number} bar 마디 번호
+ * @param {number} totalBars 곡의 마디 수 (CONFIG.song.bars)
+ */
+export function sectionLabelAt(bar, totalBars) {
+  if (bar < 0) return '예비 박';
+  if (bar >= totalBars) return '마지막 음';
+  const b = bar >= FORM_BARS ? LOOP_FROM + ((bar - FORM_BARS) % (FORM_BARS - LOOP_FROM)) : bar;
+  const seen = {};
+  let start = 0;
+  for (const [name, length] of FORM) {
+    seen[name] = (seen[name] || 0) + 1;
+    if (b < start + length) {
+      const repeats = FORM.filter(([n]) => n === name).length;
+      return SECTION_LABEL[name] + (repeats > 1 ? seen[name] : '');
+    }
+    start += length;
+  }
+  return SECTION_LABEL.verse;
+}
+
 let cacheKey = '';
 let cache = null;
 
