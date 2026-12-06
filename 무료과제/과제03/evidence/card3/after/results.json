@@ -1,0 +1,1017 @@
+{
+  "checkedAt": "2026-12-06T12:48:47.256Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.35363.2 Chrome/156.0.8078.129 Safari/537.36 MSIX",
+  "results": [
+    {
+      "id": "E01",
+      "kind": "긴 한글 문구",
+      "input": "\"한 장 공방은 사진 한 장과 문장 하나로 마음을 전하는 카드를 만드는 도구입니다. 오늘…(156자)\" · 가로형 사진(1600×1000 JPEG) · 1:1 · 72px · 가운데 정렬 · 위치 (50%, 50%)",
+      "ratio": "1:1",
+      "output": [
+        1080,
+        1080
+      ],
+      "lines": [
+        "한 장 공방은 사진 한 장과 문장",
+        "하나로 마음을 전하는 카드를",
+        "만드는 도구입니다. 오늘 있었던",
+        "작은 일, 오래 기억하고 싶은 말,",
+        "친구에게 건네고 싶은 응원을",
+        "적어 보세요. 글자가 많아지면",
+        "줄이 늘어나고 카드 밖으로 넘칠",
+        "수 있으니 미리보기를 보면서",
+        "크기와 위치를 고르면 됩니다."
+      ],
+      "outside": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "warningShown": false,
+      "checks": [
+        {
+          "label": "미리보기 = 파일",
+          "ok": true,
+          "detail": "1080×1080, 다른 채널 0개, 글자 줄 9/9"
+        },
+        {
+          "label": "띄어쓰기 단위 줄바꿈",
+          "ok": true,
+          "detail": "9줄, 모두 띄어쓰기 자리에서 나뉨, 가장 긴 줄 879px / 기준 폭 907px"
+        },
+        {
+          "label": "넘침 경고",
+          "ok": true,
+          "detail": "카드 밖 없음 / 넘침 경고 없음"
+        },
+        {
+          "label": "오류 없음",
+          "ok": true,
+          "detail": "예외·오류 0건"
+        }
+      ],
+      "pass": true,
+      "diffChannels": 0,
+      "textBoxPreview": {
+        "left": 104,
+        "top": 115,
+        "right": 974,
+        "bottom": 955
+      },
+      "textBoxFile": {
+        "left": 104,
+        "top": 115,
+        "right": 974,
+        "bottom": 955
+      },
+      "textBandsPreview": 9,
+      "textBandsFile": 9,
+      "inkBoxes": [
+        {
+          "line": 1,
+          "left": 118,
+          "top": 115,
+          "right": 963,
+          "bottom": 180,
+          "width": 846
+        },
+        {
+          "line": 2,
+          "left": 143,
+          "top": 212,
+          "right": 937,
+          "bottom": 277,
+          "width": 797
+        },
+        {
+          "line": 3,
+          "left": 103,
+          "top": 309,
+          "right": 975,
+          "bottom": 374,
+          "width": 879
+        },
+        {
+          "line": 4,
+          "left": 104,
+          "top": 406,
+          "right": 971,
+          "bottom": 480,
+          "width": 871
+        },
+        {
+          "line": 5,
+          "left": 144,
+          "top": 503,
+          "right": 937,
+          "bottom": 568,
+          "width": 797
+        },
+        {
+          "line": 6,
+          "left": 133,
+          "top": 601,
+          "right": 944,
+          "bottom": 666,
+          "width": 817
+        },
+        {
+          "line": 7,
+          "left": 103,
+          "top": 698,
+          "right": 973,
+          "bottom": 763,
+          "width": 875
+        },
+        {
+          "line": 8,
+          "left": 143,
+          "top": 795,
+          "right": 933,
+          "bottom": 860,
+          "width": 797
+        },
+        {
+          "line": 9,
+          "left": 133,
+          "top": 892,
+          "right": 945,
+          "bottom": 957,
+          "width": 817
+        }
+      ]
+    },
+    {
+      "id": "E02",
+      "kind": "한글·영문 혼합",
+      "input": "\"Hanjang Gongbang 2026: 사진 1장 + Text 1줄 = Card!\" · 이미지 없음(배경색) · 1:1 · 72px · 가운데 정렬 · 위치 (50%, 50%)",
+      "ratio": "1:1",
+      "output": [
+        1080,
+        1080
+      ],
+      "lines": [
+        "Hanjang Gongbang 2026:",
+        "사진 1장 + Text 1줄 = Card!"
+      ],
+      "outside": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "warningShown": false,
+      "checks": [
+        {
+          "label": "미리보기 = 파일",
+          "ok": true,
+          "detail": "1080×1080, 다른 채널 0개, 글자 줄 2/2"
+        },
+        {
+          "label": "글자 보존",
+          "ok": true,
+          "detail": "37자 모두 배치됨"
+        },
+        {
+          "label": "기준 폭 안 줄바꿈",
+          "ok": true,
+          "detail": "2줄, 가장 긴 줄 869px / 기준 폭 907px"
+        },
+        {
+          "label": "카드 안",
+          "ok": true,
+          "detail": "모든 줄이 카드 안"
+        },
+        {
+          "label": "오류 없음",
+          "ok": true,
+          "detail": "예외·오류 0건"
+        }
+      ],
+      "pass": true,
+      "diffChannels": 0,
+      "textBoxPreview": {
+        "left": 110,
+        "top": 459,
+        "right": 969,
+        "bottom": 615
+      },
+      "textBoxFile": {
+        "left": 110,
+        "top": 459,
+        "right": 969,
+        "bottom": 615
+      },
+      "textBandsPreview": 2,
+      "textBandsFile": 2,
+      "inkBoxes": [
+        {
+          "line": 1,
+          "left": 110,
+          "top": 459,
+          "right": 971,
+          "bottom": 529,
+          "width": 869
+        },
+        {
+          "line": 2,
+          "left": 119,
+          "top": 552,
+          "right": 957,
+          "bottom": 617,
+          "width": 843
+        }
+      ]
+    },
+    {
+      "id": "E03",
+      "kind": "줄바꿈",
+      "input": "\"첫째 줄⏎⏎셋째 줄 (위는 빈 줄)⏎넷째 줄\" · 세로형 사진(1000×1600 PNG) · 1:1 · 72px · 가운데 정렬 · 위치 (50%, 50%)",
+      "ratio": "1:1",
+      "output": [
+        1080,
+        1080
+      ],
+      "lines": [
+        "첫째 줄",
+        "",
+        "셋째 줄 (위는 빈 줄)",
+        "넷째 줄"
+      ],
+      "outside": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "warningShown": false,
+      "checks": [
+        {
+          "label": "미리보기 = 파일",
+          "ok": true,
+          "detail": "1080×1080, 다른 채널 0개, 글자 줄 3/3"
+        },
+        {
+          "label": "빈 줄 유지",
+          "ok": true,
+          "detail": "배치 4줄(빈 줄 1개), 글자 줄 3개, 줄 사이 간격 132px / 27px"
+        },
+        {
+          "label": "오류 없음",
+          "ok": true,
+          "detail": "예외·오류 0건"
+        }
+      ],
+      "pass": true,
+      "diffChannels": 0,
+      "textBoxPreview": {
+        "left": 263,
+        "top": 358,
+        "right": 812,
+        "bottom": 712
+      },
+      "textBoxFile": {
+        "left": 263,
+        "top": 358,
+        "right": 812,
+        "bottom": 712
+      },
+      "textBandsPreview": 3,
+      "textBandsFile": 3,
+      "inkBoxes": [
+        {
+          "line": 1,
+          "left": 439,
+          "top": 358,
+          "right": 640,
+          "bottom": 423,
+          "width": 203
+        },
+        {
+          "line": 3,
+          "left": 261,
+          "top": 552,
+          "right": 814,
+          "bottom": 625,
+          "width": 558
+        },
+        {
+          "line": 4,
+          "left": 442,
+          "top": 649,
+          "right": 640,
+          "bottom": 714,
+          "width": 203
+        }
+      ]
+    },
+    {
+      "id": "E04",
+      "kind": "이모지",
+      "input": "\"오늘도 해냈다 🎉 내일도 화이팅 💪✨\" · 세로형 사진(1000×1600 PNG) · 1:1 · 72px · 가운데 정렬 · 위치 (50%, 50%)",
+      "ratio": "1:1",
+      "output": [
+        1080,
+        1080
+      ],
+      "lines": [
+        "오늘도 해냈다 🎉 내일도",
+        "화이팅 💪✨"
+      ],
+      "outside": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "warningShown": false,
+      "checks": [
+        {
+          "label": "미리보기 = 파일",
+          "ok": true,
+          "detail": "1080×1080, 다른 채널 0개, 글자 줄 2/2"
+        },
+        {
+          "label": "이모지 컬러 표시",
+          "ok": true,
+          "detail": "🎉 색 픽셀 2080, 💪 색 픽셀 3056, ✨ 색 픽셀 1796"
+        },
+        {
+          "label": "카드 안",
+          "ok": true,
+          "detail": "모든 줄이 카드 안"
+        },
+        {
+          "label": "오류 없음",
+          "ok": true,
+          "detail": "예외·오류 0건"
+        }
+      ],
+      "pass": true,
+      "diffChannels": 0,
+      "textBoxPreview": {
+        "left": 188,
+        "top": 456,
+        "right": 891,
+        "bottom": 615
+      },
+      "textBoxFile": {
+        "left": 188,
+        "top": 456,
+        "right": 891,
+        "bottom": 615
+      },
+      "textBandsPreview": 2,
+      "textBandsFile": 2,
+      "inkBoxes": [
+        {
+          "line": 1,
+          "left": 187,
+          "top": 451,
+          "right": 893,
+          "bottom": 525,
+          "width": 709
+        },
+        {
+          "line": 2,
+          "left": 340,
+          "top": 550,
+          "right": 729,
+          "bottom": 622,
+          "width": 401
+        }
+      ]
+    },
+    {
+      "id": "E05",
+      "kind": "빈 문구",
+      "input": "\"\" · 가로형 사진(1600×1000 JPEG) · 1:1 · 72px · 가운데 정렬 · 위치 (50%, 50%)",
+      "ratio": "1:1",
+      "output": [
+        1080,
+        1080
+      ],
+      "lines": [
+        ""
+      ],
+      "outside": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "warningShown": false,
+      "checks": [
+        {
+          "label": "미리보기 = 파일",
+          "ok": true,
+          "detail": "1080×1080, 다른 채널 0개, 글자 줄 0/0"
+        },
+        {
+          "label": "사진만 그려짐",
+          "ok": true,
+          "detail": "문구 색 픽셀 0개, 문구 없이 따로 그린 그림과 최대 차이 1/255, 파일 126KB"
+        },
+        {
+          "label": "오류 없음",
+          "ok": true,
+          "detail": "예외·오류 0건"
+        }
+      ],
+      "pass": true,
+      "diffChannels": 0,
+      "textBoxPreview": null,
+      "textBoxFile": null,
+      "textBandsPreview": 0,
+      "textBandsFile": 0,
+      "inkBoxes": []
+    },
+    {
+      "id": "E06",
+      "kind": "세로형 이미지",
+      "input": "\"오늘의 한 문장을⏎여기에 적어 보세요\" · 세로형 사진(1000×1600 PNG) · 1:1 · 72px · 가운데 정렬 · 위치 (50%, 50%)",
+      "ratio": "1:1",
+      "output": [
+        1080,
+        1080
+      ],
+      "lines": [
+        "오늘의 한 문장을",
+        "여기에 적어 보세요"
+      ],
+      "outside": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "warningShown": false,
+      "checks": [
+        {
+          "label": "미리보기 = 파일",
+          "ok": true,
+          "detail": "1080×1080, 다른 채널 0개, 글자 줄 2/2"
+        },
+        {
+          "label": "잘림 구간·빈틈",
+          "ok": true,
+          "detail": "원본 x 0~1000, y 300~1300 표시 (예상 x 0~1000, y 300~1300), 빈틈 픽셀 0"
+        },
+        {
+          "label": "오류 없음",
+          "ok": true,
+          "detail": "예외·오류 0건"
+        }
+      ],
+      "pass": true,
+      "diffChannels": 0,
+      "textBoxPreview": {
+        "left": 278,
+        "top": 456,
+        "right": 803,
+        "bottom": 615
+      },
+      "textBoxFile": {
+        "left": 278,
+        "top": 456,
+        "right": 803,
+        "bottom": 615
+      },
+      "textBandsPreview": 2,
+      "textBandsFile": 2,
+      "inkBoxes": [
+        {
+          "line": 1,
+          "left": 307,
+          "top": 455,
+          "right": 773,
+          "bottom": 520,
+          "width": 469
+        },
+        {
+          "line": 2,
+          "left": 277,
+          "top": 552,
+          "right": 804,
+          "bottom": 617,
+          "width": 531
+        }
+      ]
+    },
+    {
+      "id": "E07",
+      "kind": "가로형 이미지",
+      "input": "\"오늘의 한 문장을⏎여기에 적어 보세요\" · 가로형 사진(1600×1000 JPEG) · 9:16 · 72px · 가운데 정렬 · 위치 (50%, 50%)",
+      "ratio": "9:16",
+      "output": [
+        1080,
+        1920
+      ],
+      "lines": [
+        "오늘의 한 문장을",
+        "여기에 적어 보세요"
+      ],
+      "outside": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "warningShown": false,
+      "checks": [
+        {
+          "label": "미리보기 = 파일",
+          "ok": true,
+          "detail": "1080×1920, 다른 채널 0개, 글자 줄 2/2"
+        },
+        {
+          "label": "잘림 구간·빈틈",
+          "ok": true,
+          "detail": "원본 x 519~1081, y 0~1000 표시 (예상 x 519~1081, y 0~1000), 빈틈 픽셀 0"
+        },
+        {
+          "label": "오류 없음",
+          "ok": true,
+          "detail": "예외·오류 0건"
+        }
+      ],
+      "pass": true,
+      "diffChannels": 0,
+      "textBoxPreview": {
+        "left": 278,
+        "top": 875,
+        "right": 803,
+        "bottom": 1036
+      },
+      "textBoxFile": {
+        "left": 278,
+        "top": 875,
+        "right": 803,
+        "bottom": 1036
+      },
+      "textBandsPreview": 2,
+      "textBandsFile": 2,
+      "inkBoxes": [
+        {
+          "line": 1,
+          "left": 307,
+          "top": 875,
+          "right": 773,
+          "bottom": 940,
+          "width": 469
+        },
+        {
+          "line": 2,
+          "left": 277,
+          "top": 972,
+          "right": 804,
+          "bottom": 1037,
+          "width": 531
+        }
+      ]
+    },
+    {
+      "id": "E08",
+      "kind": "투명 이미지",
+      "input": "\"오늘의 한 문장을⏎여기에 적어 보세요\" · 투명 PNG(1200×1200) · 4:5 · 72px · 가운데 정렬 · 위치 (50%, 50%)",
+      "ratio": "4:5",
+      "output": [
+        1080,
+        1350
+      ],
+      "lines": [
+        "오늘의 한 문장을",
+        "여기에 적어 보세요"
+      ],
+      "outside": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "warningShown": false,
+      "checks": [
+        {
+          "label": "미리보기 = 파일",
+          "ok": true,
+          "detail": "1080×1350, 다른 채널 0개, 글자 줄 2/2"
+        },
+        {
+          "label": "투명 부분에 배경색",
+          "ok": true,
+          "detail": "불투명하지 않은 픽셀 0, 왼쪽 위 모서리 rgb(43,45,66) / 배경색 rgb(43,45,66)"
+        },
+        {
+          "label": "오류 없음",
+          "ok": true,
+          "detail": "예외·오류 0건"
+        }
+      ],
+      "pass": true,
+      "diffChannels": 0,
+      "textBoxPreview": {
+        "left": 278,
+        "top": 590,
+        "right": 803,
+        "bottom": 751
+      },
+      "textBoxFile": {
+        "left": 278,
+        "top": 590,
+        "right": 803,
+        "bottom": 751
+      },
+      "textBandsPreview": 2,
+      "textBandsFile": 2,
+      "inkBoxes": [
+        {
+          "line": 1,
+          "left": 307,
+          "top": 590,
+          "right": 773,
+          "bottom": 655,
+          "width": 469
+        },
+        {
+          "line": 2,
+          "left": 277,
+          "top": 687,
+          "right": 804,
+          "bottom": 752,
+          "width": 531
+        }
+      ]
+    },
+    {
+      "id": "E09",
+      "kind": "띄어쓰기 없는 긴 URL",
+      "input": "\"https://example.com/hanjang-gongbang/cards/2026/…(80자)\" · 이미지 없음(배경색) · 1:1 · 72px · 가운데 정렬 · 위치 (50%, 50%)",
+      "ratio": "1:1",
+      "output": [
+        1080,
+        1080
+      ],
+      "lines": [
+        "https://example.com/hanj",
+        "ang-gongbang/cards/202",
+        "6/12/very-long-path-with",
+        "out-spaces"
+      ],
+      "outside": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "warningShown": false,
+      "checks": [
+        {
+          "label": "미리보기 = 파일",
+          "ok": true,
+          "detail": "1080×1080, 다른 채널 0개, 글자 줄 4/4"
+        },
+        {
+          "label": "글자 보존",
+          "ok": true,
+          "detail": "80자 모두 배치됨"
+        },
+        {
+          "label": "기준 폭 안 줄바꿈",
+          "ok": true,
+          "detail": "4줄, 가장 긴 줄 883px / 기준 폭 907px"
+        },
+        {
+          "label": "카드 안",
+          "ok": true,
+          "detail": "모든 줄이 카드 안"
+        },
+        {
+          "label": "오류 없음",
+          "ok": true,
+          "detail": "예외·오류 0건"
+        }
+      ],
+      "pass": true,
+      "diffChannels": 0,
+      "textBoxPreview": {
+        "left": 101,
+        "top": 362,
+        "right": 977,
+        "bottom": 720
+      },
+      "textBoxFile": {
+        "left": 101,
+        "top": 362,
+        "right": 977,
+        "bottom": 720
+      },
+      "textBandsPreview": 4,
+      "textBandsFile": 4,
+      "inkBoxes": [
+        {
+          "line": 1,
+          "left": 104,
+          "top": 362,
+          "right": 977,
+          "bottom": 431,
+          "width": 878
+        },
+        {
+          "line": 2,
+          "left": 100,
+          "top": 459,
+          "right": 978,
+          "bottom": 529,
+          "width": 883
+        },
+        {
+          "line": 3,
+          "left": 104,
+          "top": 556,
+          "right": 974,
+          "bottom": 626,
+          "width": 875
+        },
+        {
+          "line": 4,
+          "left": 349,
+          "top": 659,
+          "right": 732,
+          "bottom": 722,
+          "width": 387
+        }
+      ]
+    },
+    {
+      "id": "E10",
+      "kind": "조합 이모지 연속",
+      "input": "\"👨‍👩‍👧‍👦🇰🇷👍🏽👩🏻‍💻🏳️‍🌈👨‍👩‍👧‍👦🇰🇷👍🏽👩🏻‍💻🏳️‍🌈👨‍👩‍👧‍👦🇰🇷👍🏽👩🏻‍💻🏳️‍🌈\" · 이미지 없음(배경색) · 1:1 · 96px · 가운데 정렬 · 위치 (50%, 50%)",
+      "ratio": "1:1",
+      "output": [
+        1080,
+        1080
+      ],
+      "lines": [
+        "👨‍👩‍👧‍👦🇰🇷👍🏽👩🏻‍💻🏳️‍🌈👨‍👩‍👧‍👦🇰🇷",
+        "👍🏽👩🏻‍💻🏳️‍🌈👨‍👩‍👧‍👦🇰🇷👍🏽👩🏻‍💻",
+        "🏳️‍🌈"
+      ],
+      "outside": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "warningShown": false,
+      "checks": [
+        {
+          "label": "미리보기 = 파일",
+          "ok": true,
+          "detail": "1080×1080, 다른 채널 0개, 글자 줄 2/2"
+        },
+        {
+          "label": "기준 폭 안 줄바꿈",
+          "ok": true,
+          "detail": "3줄, 가장 긴 줄 871px / 기준 폭 907px"
+        },
+        {
+          "label": "이모지 안 쪼개짐",
+          "ok": true,
+          "detail": "3줄, 모든 이모지가 한 줄 안에 온전함"
+        },
+        {
+          "label": "카드 안",
+          "ok": true,
+          "detail": "모든 줄이 카드 안"
+        },
+        {
+          "label": "오류 없음",
+          "ok": true,
+          "detail": "예외·오류 0건"
+        }
+      ],
+      "pass": true,
+      "diffChannels": 0,
+      "textBoxPreview": {
+        "left": 156,
+        "top": 380,
+        "right": 954,
+        "bottom": 581
+      },
+      "textBoxFile": {
+        "left": 156,
+        "top": 380,
+        "right": 954,
+        "bottom": 581
+      },
+      "textBandsPreview": 2,
+      "textBandsFile": 2,
+      "inkBoxes": [
+        {
+          "line": 1,
+          "left": 143,
+          "top": 356,
+          "right": 952,
+          "bottom": 455,
+          "width": 819
+        },
+        {
+          "line": 2,
+          "left": 131,
+          "top": 486,
+          "right": 958,
+          "bottom": 585,
+          "width": 871
+        },
+        {
+          "line": 3,
+          "left": 493,
+          "top": 628,
+          "right": 590,
+          "bottom": 698,
+          "width": 132
+        }
+      ]
+    },
+    {
+      "id": "E11",
+      "kind": "범위 밖 숫자 입력",
+      "input": "\"범위 밖 숫자를 넣어도⏎이 카드는 그대로입니다\" · 가로형 사진(1600×1000 JPEG) · 1:1 · 80px · 가운데 정렬 · 위치 (40%, 60%)",
+      "ratio": "1:1",
+      "output": [
+        1080,
+        1080
+      ],
+      "lines": [
+        "범위 밖 숫자를 넣어도",
+        "이 카드는 그대로입니다"
+      ],
+      "outside": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "warningShown": false,
+      "checks": [
+        {
+          "label": "미리보기 = 파일",
+          "ok": true,
+          "detail": "1080×1080, 다른 채널 0개, 글자 줄 2/2"
+        },
+        {
+          "label": "글자 크기 \"0\"",
+          "ok": true,
+          "detail": "입력 중 값 80px, 끝 값 80px (입력 전 80px), 미리보기 다른 채널 0개, 경고 보임: \"글자 크기는 16~240px 사이로 입력하세요. 입력 전 값(80px)을 유지합니다.\""
+        },
+        {
+          "label": "글자 크기 \"999\"",
+          "ok": true,
+          "detail": "입력 중 값 80 → 99 → 99px, 끝 값 80px (입력 전 80px), 미리보기 다른 채널 0개, 경고 보임: \"글자 크기는 16~240px 사이로 입력하세요. 입력 전 값(80px)을 유지합니다.\""
+        },
+        {
+          "label": "글자 크기 \"빈칸\"",
+          "ok": true,
+          "detail": "입력 중 값 80px, 끝 값 80px (입력 전 80px), 미리보기 다른 채널 0개, 경고 보임: \"글자 크기는 16~240px 사이로 입력하세요. 입력 전 값(80px)을 유지합니다.\""
+        },
+        {
+          "label": "가로 위치 \"-20\"",
+          "ok": true,
+          "detail": "입력 중 값 40 → 40 → 40%, 끝 값 40% (입력 전 40%), 미리보기 다른 채널 0개, 경고 보임: \"가로 위치는 0~100% 사이로 입력하세요. 입력 전 값(40%)을 유지합니다.\""
+        },
+        {
+          "label": "가로 위치 \"150\"",
+          "ok": true,
+          "detail": "입력 중 값 1 → 15 → 15%, 끝 값 40% (입력 전 40%), 미리보기 다른 채널 0개, 경고 보임: \"가로 위치는 0~100% 사이로 입력하세요. 입력 전 값(40%)을 유지합니다.\""
+        },
+        {
+          "label": "처음 편집 내용 그대로",
+          "ok": true,
+          "detail": "문구·크기·위치·색·이미지와 미리보기 픽셀이 처음과 같음"
+        },
+        {
+          "label": "오류 없음",
+          "ok": true,
+          "detail": "예외·오류 0건"
+        }
+      ],
+      "pass": true,
+      "diffChannels": 0,
+      "textBoxPreview": {
+        "left": 72,
+        "top": 554,
+        "right": 795,
+        "bottom": 732
+      },
+      "textBoxFile": {
+        "left": 72,
+        "top": 554,
+        "right": 795,
+        "bottom": 732
+      },
+      "textBandsPreview": 2,
+      "textBandsFile": 2,
+      "inkBoxes": [
+        {
+          "line": 1,
+          "left": 97,
+          "top": 554,
+          "right": 770,
+          "bottom": 626,
+          "width": 678
+        },
+        {
+          "line": 2,
+          "left": 71,
+          "top": 662,
+          "right": 796,
+          "bottom": 734,
+          "width": 728
+        }
+      ]
+    },
+    {
+      "id": "E12",
+      "kind": "끝이 잘린 PNG",
+      "input": "\"범위 밖 숫자를 넣어도⏎이 카드는 그대로입니다\" · E11 상태에서 truncated.png 불러오기 · 1:1 · 80px · 가운데 정렬 · 위치 (40%, 60%)",
+      "ratio": "1:1",
+      "output": [
+        1080,
+        1080
+      ],
+      "lines": [
+        "범위 밖 숫자를 넣어도",
+        "이 카드는 그대로입니다"
+      ],
+      "outside": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "warningShown": false,
+      "checks": [
+        {
+          "label": "미리보기 = 파일",
+          "ok": true,
+          "detail": "1080×1080, 다른 채널 0개, 글자 줄 2/2"
+        },
+        {
+          "label": "잘린 PNG 거부",
+          "ok": true,
+          "detail": "거부함, 기존 이미지 landscape-sunset.jpg 유지"
+        },
+        {
+          "label": "거부 이유 표시",
+          "ok": true,
+          "detail": "상태(error): \"불러오지 못했습니다 · truncated.png — PNG 파일이 손상되어 이미지를 읽을 수 없습니다. 지금까지의 작업은 그대로 유지됩니다.\""
+        },
+        {
+          "label": "기존 편집 내용 그대로",
+          "ok": true,
+          "detail": "상태 같음, 미리보기 다른 채널 0개"
+        },
+        {
+          "label": "오류 없음",
+          "ok": true,
+          "detail": "예외·오류 0건"
+        }
+      ],
+      "pass": true,
+      "diffChannels": 0,
+      "textBoxPreview": {
+        "left": 72,
+        "top": 554,
+        "right": 795,
+        "bottom": 732
+      },
+      "textBoxFile": {
+        "left": 72,
+        "top": 554,
+        "right": 795,
+        "bottom": 732
+      },
+      "textBandsPreview": 2,
+      "textBandsFile": 2,
+      "inkBoxes": [
+        {
+          "line": 1,
+          "left": 97,
+          "top": 554,
+          "right": 770,
+          "bottom": 626,
+          "width": 678
+        },
+        {
+          "line": 2,
+          "left": 71,
+          "top": 662,
+          "right": 796,
+          "bottom": 734,
+          "width": 728
+        }
+      ]
+    }
+  ]
+}

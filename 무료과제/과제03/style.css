@@ -190,6 +190,22 @@ input[type='color'] {
 .status[data-kind='error'] { border-color: #f1c0bb; background: #fdf0ef; color: var(--error); font-weight: 700; }
 .status[data-kind='busy'] { color: var(--muted); }
 
+/* 넘침 경고: 내려받기 버튼 옆. 그림에는 그리지 않는 화면 안내다. */
+.stage-foot { width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.overflow-warning {
+  margin: 0;
+  flex: 0 1 560px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #ecd9a5;
+  background: #fdf7e6;
+  color: var(--warn);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.overflow-warning[hidden] { display: none; }
+
 /* 문구 도구 */
 textarea {
   width: 100%;
@@ -279,3 +295,8 @@ textarea {
   .canvas-wrap { height: auto; }
   #preview { max-height: 70vh; }
 }
+.check-actions select { font: inherit; font-size: 12px; }
+.edge-list { margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; max-height: 240px; overflow: auto; }
+.edge-list li { padding: 3px 0; border-bottom: 1px solid var(--line); }
+.edge-list li.pass b { color: var(--ok); }
+.edge-list li.fail b { color: var(--error); }

@@ -2,13 +2,17 @@
 # Draws synthetic images with code (self-made, no camera metadata) and
 # writes files that the editor must reject.
 # Usage (from the project folder):
-#   powershell -ExecutionPolicy Bypass -File tools/make_samples.ps1
-param([string]$Out = (Join-Path $PSScriptRoot '..\samples'))
+#   powershell -ExecutionPolicy Bypass -File tools/make_samples.ps1         # add missing files only
+#   powershell -ExecutionPolicy Bypass -File tools/make_samples.ps1 -Force  # overwrite everything
+# Existing files are kept by default: label anti-aliasing in crop-grid.png varies slightly
+# between runs, and the evidence was made with the files already in samples/.
+param([string]$Target = (Join-Path $PSScriptRoot '..\samples'), [switch]$Force)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
-$Out = [System.IO.Path]::GetFullPath($Out)
+$Target = [System.IO.Path]::GetFullPath($Target)
+$Out = Join-Path ([System.IO.Path]::GetTempPath()) ('hanjang-samples-' + [Guid]::NewGuid().ToString('N'))
 $Rej = Join-Path $Out 'reject'
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 New-Item -ItemType Directory -Force -Path $Rej | Out-Null
@@ -120,6 +124,13 @@ $junk[0] = 0xFF; $junk[1] = 0xD8; $junk[2] = 0xFF; $junk[3] = 0xE0
 # Real PNG saved with a .jpg extension (name and content disagree)
 Copy-Item (Join-Path $Out 'portrait-night.png') (Join-Path $Rej 'png-named.jpg') -Force
 
+# Real PNG cut off after 60% of its bytes (valid header, missing the rest and the IEND chunk)
+$full = [System.IO.File]::ReadAllBytes((Join-Path $Out 'portrait-night.png'))
+$keep = [int]($full.Length * 0.6)
+$cut = New-Object byte[] $keep
+[Array]::Copy($full, $cut, $keep)
+[System.IO.File]::WriteAllBytes((Join-Path $Rej 'truncated.png'), $cut)
+
 # 4) Crop grid PNG 1600x1000: labeled 100px cells (A1..P10), red frame, orange center cross.
 #    Shows exactly which part of the source each output ratio keeps (card 2).
 $w = 1600; $h = 1000
@@ -155,4 +166,18 @@ $g.Dispose()
 $bmp.Save((Join-Path $Out 'crop-grid.png'), [System.Drawing.Imaging.ImageFormat]::Png)
 $bmp.Dispose()
 
-Get-ChildItem $Out -Recurse -File | Select-Object @{n='file';e={$_.FullName.Substring($Out.Length + 1)}}, Length | Format-Table -AutoSize
+# Copy into samples/: only missing files unless -Force
+Get-ChildItem $Out -Recurse -File | ForEach-Object {
+  $rel = $_.FullName.Substring($Out.Length + 1)
+  $dest = Join-Path $Target $rel
+  $exists = Test-Path $dest
+  if ($Force -or -not $exists) {
+    New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+    Copy-Item $_.FullName $dest -Force
+    $action = if ($exists) { 'overwritten' } else { 'added' }
+  } else {
+    $action = 'kept'
+  }
+  [pscustomobject]@{ file = $rel; bytes = (Get-Item $dest).Length; action = $action }
+} | Format-Table -AutoSize
+Remove-Item -Recurse -Force $Out

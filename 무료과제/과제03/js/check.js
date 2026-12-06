@@ -20,16 +20,16 @@ const PRESETS = {
   '9:16': { content: TEST_TEXT, align: 'right', x: 92, y: 20, size: 64, color: '#ffffff', weight: 700, shadow: true },
 };
 
-const IS_LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+export const IS_LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 
-function makeCanvas(w, h) {
+export function makeCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   return c;
 }
 
-function pixelsOf(source, w, h) {
+export function pixelsOf(source, w, h) {
   const c = makeCanvas(w, h);
   const x = c.getContext('2d', { willReadFrequently: true });
   x.drawImage(source, 0, 0);
@@ -41,7 +41,7 @@ function hexToRgb(hex) {
 }
 
 // 문구 없이 그린 그림과 비교해 바뀐 픽셀 중 문구 색에 가까운 픽셀만 문구로 본다 (그림자는 제외).
-function textMask(data, base, color, w, h) {
+export function textMask(data, base, color, w, h) {
   const [cr, cg, cb] = hexToRgb(color);
   const mask = new Uint8Array(w * h);
   for (let p = 0, i = 0; p < mask.length; p++, i += 4) {
@@ -52,7 +52,7 @@ function textMask(data, base, color, w, h) {
   return mask;
 }
 
-function measureMask(mask, w, h, size) {
+export function measureMask(mask, w, h, size) {
   let left = w, right = -1, top = h, bottom = -1;
   const rowHas = new Uint8Array(h);
   for (let y = 0; y < h; y++) {
@@ -85,7 +85,7 @@ function measureMask(mask, w, h, size) {
   return { box: { left, top, right, bottom }, lines };
 }
 
-function cropOf(state, W, H) {
+export function cropOf(state, W, H) {
   if (!state.image) return null;
   const { width: iw, height: ih } = state.image;
   const scale = Math.max(W / iw, H / ih);
@@ -97,10 +97,10 @@ function cropOf(state, W, H) {
 }
 
 const close = (a, b, tol = 1) => Math.abs(a - b) <= tol;
-const sameBox = (a, b) => !!a && !!b && close(a.left, b.left) && close(a.top, b.top) && close(a.right, b.right) && close(a.bottom, b.bottom);
-const sameLines = (a, b) => a.length === b.length && a.every((l, i) => close(l.top, b[i].top) && close(l.bottom, b[i].bottom));
+export const sameBox = (a, b) => !!a && !!b && close(a.left, b.left) && close(a.top, b.top) && close(a.right, b.right) && close(a.bottom, b.bottom);
+export const sameLines = (a, b) => a.length === b.length && a.every((l, i) => close(l.top, b[i].top) && close(l.bottom, b[i].bottom));
 
-async function compareCurrent(api) {
+export async function compareCurrent(api) {
   const { state, preview } = api;
   const declared = OUTPUT_SIZES[state.ratio];
   const { blob } = await api.exportPng(); // "PNG로 내려받기"와 같은 함수. 미리보기도 이때 다시 그려진다.
@@ -159,24 +159,26 @@ async function compareCurrent(api) {
   return { result, blob };
 }
 
-// [미리보기 | 저장 파일 | 차이] 비교 이미지
-async function compositeImage(api, result, blob) {
+// [미리보기 | 저장 파일 | 차이] 비교 이미지.
+// opts(카드 3에서 씀): title, notes(아래 설명 줄), panelHeight, minWidth, inkBoxes(줄마다 글자 잉크 범위, 미리보기 칸에 노란 점선)
+export async function compositeImage(api, result, blob, opts = {}) {
   const { preview } = api;
   const W = preview.width;
   const H = preview.height;
-  const ph = 640;
+  const ph = opts.panelHeight ?? 640;
   const s = ph / H;
   const pw = Math.round(W * s);
   const gap = 24;
   const top = 70;
-  const foot = 118;
-  const c = makeCanvas(gap + (pw + gap) * 3, top + ph + foot);
+  const noteCount = opts.notes ? opts.notes.length : 3;
+  const foot = Math.max(118, 40 + noteCount * 26);
+  const c = makeCanvas(Math.max(gap + (pw + gap) * 3, opts.minWidth ?? 0), top + ph + foot);
   const x = c.getContext('2d');
   x.fillStyle = '#f4f1ec';
   x.fillRect(0, 0, c.width, c.height);
   x.fillStyle = '#22201c';
   x.font = '700 24px Pretendard, sans-serif';
-  x.fillText(`비율 ${result.ratio} · 출력 ${W}×${H}px · ${result.pass ? 'PASS' : 'FAIL'}`, gap, 32);
+  x.fillText(opts.title ?? `비율 ${result.ratio} · 출력 ${W}×${H}px · ${result.pass ? 'PASS' : 'FAIL'}`, gap, 32);
   x.font = '400 17px Pretendard, sans-serif';
   const panelsX = [gap, gap * 2 + pw, gap * 3 + pw * 2];
   ['미리보기 캔버스', 'PNG로 내려받기 파일', `차이 (다른 채널 ${result.diffChannels}개)`].forEach((t, i) => x.fillText(t, panelsX[i], 58));
@@ -223,11 +225,33 @@ async function compositeImage(api, result, blob) {
   overlay(panelsX[0], result.textPreview, result.linesPreview);
   overlay(panelsX[1], result.textFile, result.linesFile);
 
+  // 줄마다 글자 잉크 범위(노란 점선). 카드 밖으로 나간 쪽은 칸 가장자리에 빨간 띠를 그린다.
+  if (opts.inkBoxes) {
+    const ox = panelsX[0];
+    x.save();
+    x.beginPath();
+    x.rect(ox, top, pw, ph);
+    x.clip();
+    x.strokeStyle = '#ffd60a';
+    x.lineWidth = 1.5;
+    x.setLineDash([5, 4]);
+    for (const b of opts.inkBoxes) x.strokeRect(ox + b.left * s, top + b.top * s, (b.right - b.left) * s, (b.bottom - b.top) * s);
+    x.restore();
+    const out = opts.outside;
+    if (out) {
+      x.fillStyle = '#e63946';
+      if (out.left) x.fillRect(ox - 6, top, 6, ph);
+      if (out.right) x.fillRect(ox + pw, top, 6, ph);
+      if (out.top) x.fillRect(ox, top - 6, pw, 6);
+      if (out.bottom) x.fillRect(ox, top + ph, pw, 6);
+    }
+  }
+
   x.fillStyle = '#22201c';
   x.font = '400 16px Pretendard, sans-serif';
   const box = (bx) => (bx ? `(${bx.left},${bx.top})–(${bx.right},${bx.bottom})` : '없음');
   const crop = result.crop ? `원본 ${result.crop.iw}×${result.crop.ih} 중 x ${result.crop.x0}~${result.crop.x1}, y ${result.crop.y0}~${result.crop.y1} 표시` : '이미지 없음';
-  const lines = [
+  const lines = opts.notes ?? [
     `이미지 잘림: ${crop} · 픽셀 최대 차이 ${result.maxDiff}`,
     `문구 영역: 미리보기 ${box(result.textPreview)} / 파일 ${box(result.textFile)}`,
     `줄바꿈: 미리보기 ${result.linesPreview.length}줄 / 파일 ${result.linesFile.length}줄 / 배치 계산 ${result.expectedLines}줄 · 하늘색 = 문구 경계, 분홍 = 각 줄의 위·아래`,
@@ -236,7 +260,7 @@ async function compositeImage(api, result, blob) {
   return new Promise((resolve) => c.toBlob(resolve, 'image/png'));
 }
 
-async function save(path, body) {
+export async function save(path, body) {
   const res = await fetch(`/__save/${path}`, { method: 'PUT', body });
   if (!res.ok) throw new Error(`${path} 저장 실패 (${res.status})`);
 }
@@ -263,11 +287,17 @@ export function mountCheckPanel(api) {
       <button type="button" class="btn ghost small" data-act="toggle">접기</button>
     </div>
     <div class="check-body">
-      <p class="hint">"PNG로 내려받기"와 같은 함수로 파일을 만들어 미리보기 캔버스와 비교합니다. 세 비율 검사는 지금 편집 내용을 검사용 이미지·문구로 바꿉니다.</p>
+      <p class="hint">"PNG로 내려받기"와 같은 함수로 파일을 만들어 미리보기 캔버스와 비교합니다. 세 비율 검사와 극단 입력 12건은 지금 편집 내용을 검사용 이미지·문구로 바꿉니다.</p>
       <div class="check-actions">
         <button type="button" class="btn small" data-act="current">지금 화면 대조</button>
         <button type="button" class="btn primary small" data-act="all">세 비율 검사</button>
-        <label class="check ${IS_LOCAL ? '' : 'hidden'}"><input type="checkbox" data-act="save" ${IS_LOCAL ? 'checked' : ''}> evidence/card2에 저장</label>
+        <button type="button" class="btn primary small" data-act="edge">극단 입력 12건</button>
+      </div>
+      <div class="check-actions ${IS_LOCAL ? '' : 'hidden'}">
+        <label class="check"><input type="checkbox" data-act="save" ${IS_LOCAL ? 'checked' : ''}> evidence에 저장</label>
+        <label class="check">12건 저장 폴더
+          <select data-act="phase"><option value="before">card3/before (수정 전)</option><option value="after">card3/after (수정 후)</option></select>
+        </label>
       </div>
       <table class="check-table">
         <thead><tr><th>비율</th><th>크기 선언/미리보기/파일</th><th>원본 표시 구간</th><th>문구 영역 미리보기/파일</th><th>줄 수</th><th>픽셀 차이</th><th>판정</th></tr></thead>
@@ -313,11 +343,20 @@ export function mountCheckPanel(api) {
       e.target.textContent = panel.classList.contains('collapsed') ? '펼치기' : '접기';
       return;
     }
-    if (act !== 'current' && act !== 'all') return;
-    const buttons = panel.querySelectorAll('button[data-act="current"], button[data-act="all"]');
+    if (act !== 'current' && act !== 'all' && act !== 'edge') return;
+    const buttons = panel.querySelectorAll('button[data-act="current"], button[data-act="all"], button[data-act="edge"]');
     buttons.forEach((b) => (b.disabled = true));
     try {
-      if (act === 'current') {
+      if (act === 'edge') {
+        const { runEdgeCases } = await import('./edge-check.js');
+        const phase = panel.querySelector('[data-act="phase"]').value;
+        const out = await runEdgeCases(api, {
+          saveDir: IS_LOCAL && saveBox.checked ? `evidence/card3/${phase}` : null,
+          onProgress: (t) => (log.textContent = t),
+          host: panel.querySelector('.check-body'),
+        });
+        log.textContent = `극단 입력 12건 완료: ${out.passed}/12 PASS${out.saved ? ` · ${out.saved}에 저장함` : ''}`;
+      } else if (act === 'current') {
         const r = await runOne('current-');
         log.textContent = `${r.ratio} 대조: ${r.pass ? 'PASS' : 'FAIL'}`;
       } else {

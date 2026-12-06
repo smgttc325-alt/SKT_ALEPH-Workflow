@@ -3,7 +3,7 @@
 // 다운로드 파일은 미리보기 캔버스를 다시 그린 뒤 그 캔버스를 그대로 PNG로 만든다 (T03-C11~C13).
 
 import { createDefaultState, OUTPUT_SIZES, RATIOS, LIMITS, TEXT_COLORS, clamp } from './state.js';
-import { renderScene } from './render.js';
+import { renderScene, measureOverflow } from './render.js';
 import { readImageFile, formatBytes, formatName } from './loader.js';
 import { ensureFonts } from './fonts.js';
 
@@ -21,6 +21,7 @@ const el = {
   preview: $('preview'),
   status: $('status'),
   download: $('download'),
+  overflow: $('overflow-warning'),
   textContent: $('text-content'),
   posX: $('pos-x'),
   posXNum: $('pos-x-num'),
@@ -47,6 +48,24 @@ function renderNow() {
   renderQueued = false;
   sizePreviewCanvas();
   renderScene(ctx, state, el.preview.width, el.preview.height);
+  updateOverflowWarning();
+}
+
+// 문구가 카드 밖으로 나가면 경고만 한다 (학생 결정). 글자 크기·위치는 바꾸지 않는다.
+// 읽어 주는 내용이 글자를 칠 때마다 바뀌지 않도록, 나간 방향이 달라질 때만 문장을 바꾼다.
+const SIDE_NAMES = { top: '위', bottom: '아래', left: '왼쪽', right: '오른쪽' };
+let overflowKey = '';
+function updateOverflowWarning() {
+  const out = measureOverflow(ctx, state.text, el.preview.width, el.preview.height);
+  const sides = Object.keys(SIDE_NAMES).filter((k) => out[k] >= 1);
+  el.overflow.title = sides.map((k) => `${SIDE_NAMES[k]} ${out[k]}px`).join(', ');
+  const key = sides.join(',');
+  if (key === overflowKey) return;
+  overflowKey = key;
+  el.overflow.hidden = sides.length === 0;
+  el.overflow.textContent = sides.length
+    ? `문구가 카드 밖으로 나갔습니다(${sides.map((k) => SIDE_NAMES[k]).join('·')}). 저장 파일에서도 잘리니 글자 크기나 위치를 조정하세요.`
+    : '';
 }
 
 let renderQueued = false;
@@ -231,27 +250,39 @@ el.textContent.addEventListener('input', () => {
   requestRender();
 });
 
-// 슬라이더와 숫자 칸 한 쌍. 범위를 벗어난 숫자는 반영하지 않고, 입력을 마치면 현재 값으로 되돌린다.
+// 슬라이더와 숫자 칸 한 쌍. 숫자는 치는 동안 범위 안이면 바로 반영한다 (C06~C08).
+// 입력을 마쳤을 때(change) 최종 값이 범위 밖이면, 치는 도중 반영된 값(예: "999"를 치다 생긴 "99")이 아니라
+// 고치기 시작하기 전 값으로 되돌리고 경고한다 (카드 3 E11, C16).
 function bindRangePair(range, number, key, { min, max }, label, unit) {
+  const valid = (v) => Number.isFinite(v) && v >= min && v <= max;
+  let editStart = null; // 숫자 칸을 고치기 시작할 때의 값
   range.addEventListener('input', () => {
     state.text[key] = Number(range.value);
     number.value = range.value;
+    editStart = null;
     requestRender();
   });
   number.addEventListener('input', () => {
+    if (editStart === null) editStart = state.text[key];
     const v = number.valueAsNumber;
-    if (Number.isFinite(v) && v >= min && v <= max) {
+    if (valid(v)) {
       state.text[key] = v;
       range.value = v;
       requestRender();
     }
   });
   number.addEventListener('change', () => {
-    const v = number.valueAsNumber;
-    if (!(Number.isFinite(v) && v >= min && v <= max)) {
-      setStatus(`${label}는 ${min}~${max}${unit} 사이로 입력하세요. 이전 값(${state.text[key]}${unit})을 유지합니다.`, 'warn');
+    if (!valid(number.valueAsNumber)) {
+      const restore = editStart ?? state.text[key];
+      if (state.text[key] !== restore) {
+        state.text[key] = restore;
+        range.value = restore;
+        requestRender();
+      }
+      setStatus(`${label}는 ${min}~${max}${unit} 사이로 입력하세요. 입력 전 값(${restore}${unit})을 유지합니다.`, 'warn');
     }
     number.value = state.text[key];
+    editStart = null;
   });
 }
 
@@ -387,6 +418,17 @@ function init() {
         applyText(partial) {
           Object.assign(state.text, partial);
           syncTextControls();
+          renderNow();
+        },
+        applyBackground(color) {
+          state.background = color;
+          el.bgColor.value = color;
+          renderNow();
+        },
+        clearImage() {
+          state.image?.bitmap.close?.();
+          state.image = null;
+          renderImageInfo();
           renderNow();
         },
         async loadImageFromUrl(url) {
