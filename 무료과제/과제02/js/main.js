@@ -22,7 +22,7 @@ const STATE_LABEL = {
 const PAUSE_REASON = {
   user: '',
   blur: '창이 가려지거나 포커스를 잃어서 자동으로 멈췄습니다.',
-  stall: '화면 갱신이 잠시 끊겨서 자동으로 멈췄습니다.',
+  stall: '탭 전환이나 창 가림 등으로 화면 갱신이 끊겨서 자동으로 멈췄습니다.',
 };
 
 const held = new Set(); // 지금 누르고 있는 키 (event.code)
@@ -38,6 +38,9 @@ let lastAdvanceAt = 0; // 곡 시각이 마지막으로 앞으로 간 시각(ms)
 //   fallback : 곡을 만들지 못해 클릭음으로 대신한다
 //   none     : 이 브라우저는 소리를 낼 수 없다 (무음으로 진행)
 const music = { status: 'loading', renderMs: 0 };
+
+// 이번 접속 기록 (run도 persist도 아니다: 새로고침하면 처음부터). 10분 연속 실행 검사용
+const session = { bootAt: performance.now(), rounds: 0 };
 
 const currentDiff = () => CONFIG.difficulties[app.run.difficulty];
 
@@ -62,6 +65,7 @@ function startGame() {
   stopLoop();
   transport.stop();
   app.run = createRun(persist.difficulty);
+  session.rounds += 1;
   transport.begin(CONFIG.song);
   setState('playing');
   startLoop();
@@ -251,6 +255,8 @@ const hud = {
   miss: $('hudMiss'),
   presses: $('hudPresses'),
   time: $('hudTime'),
+  uptime: $('hudUptime'),
+  rounds: $('hudRounds'),
   notice: $('hudNotice'),
 };
 
@@ -308,12 +314,18 @@ function syncHud() {
   setText(hud.miss, String(run.counts.miss));
   setText(hud.presses, `${run.presses}회`);
   setText(hud.time, `${clock(Math.min(run.t, run.songLength))} / ${clock(run.songLength)}`);
+  syncSession();
 
   let notice = '';
   if (run.silent || music.status === 'none') notice = '오디오를 시작할 수 없어 소리 없이 진행합니다.';
   else if (music.status === 'fallback') notice = '곡을 만들지 못해 박자음으로 진행합니다.';
   setText(hud.notice, notice);
   hud.notice.hidden = !notice;
+}
+
+function syncSession() {
+  setText(hud.uptime, clock((performance.now() - session.bootAt) / 1000));
+  setText(hud.rounds, `${session.rounds}판`);
 }
 
 // 상태가 바뀔 때 전체를 맞춘다: 상태 표시, 안내 화면, 현재 판 정보, 캔버스
@@ -422,10 +434,10 @@ function buildStaticUi() {
   };
   $('controls').replaceChildren(
     el('div', { class: 'lane-keys' }, el('dt', { text: '레인 키 (난이도별)' }), keyRows),
-    control('시작', kbd('Enter'), ' 결과 화면에서는 다시 하기'),
-    control('난이도', kbd('←'), kbd('→'), ' 준비 화면에서 선택'),
-    control('일시정지', kbd('Esc'), ' 다시 누르면 계속'),
-    control('그만두기', kbd('R'), ' 일시정지·결과 화면에서'),
+    control('시작', kbd('Enter'), ' 시작 · 다시 하기'),
+    control('난이도', kbd('←'), kbd('→'), ' 준비 화면에서'),
+    control('일시정지', kbd('Esc'), ' 멈춤 · 계속'),
+    control('그만두기', kbd('R'), ' 준비 화면으로'),
   );
 
   $('diffButtons').replaceChildren(
@@ -480,6 +492,50 @@ function onClick(node, action) {
   });
 }
 
+// 검사 도구 (T02-C12): 첫 레인 키를 100ms 간격으로 10번 보내고, 몇 번 반영됐는지 보여 준다.
+// 사람이 키를 누를 때와 같은 keydown/keyup 이벤트를 창에 보낸다.
+let burstRunning = false;
+const lastBurst = { result: null };
+
+function runBurst() {
+  const out = $('burstResult');
+  if (burstRunning) return;
+  if (app.state !== 'playing') {
+    out.textContent = '플레이 중에만 검사할 수 있습니다. 게임을 시작한 뒤 눌러 주세요.';
+    return;
+  }
+  burstRunning = true;
+  const run = app.run;
+  const code = currentDiff().keys[0];
+  const hits = () => run.counts.perfect + run.counts.great + run.counts.good;
+  const before = { presses: run.presses, hits: hits() };
+  const started = performance.now();
+  let sent = 0;
+
+  const finish = (aborted) => {
+    burstRunning = false;
+    const elapsed = Math.round(performance.now() - started);
+    const result = { sent, elapsedMs: elapsed, pressesAdded: run.presses - before.presses, hitsAdded: hits() - before.hits, aborted };
+    lastBurst.result = result;
+    out.textContent = aborted
+      ? `중단: 판이 멈추거나 바뀌었습니다. (보낸 입력 ${sent}건)`
+      : `보낸 입력 ${sent}건 (${elapsed}ms 동안) → 키 입력 +${result.pressesAdded}회, 그중 판정 +${result.hitsAdded}개`;
+  };
+
+  const fire = () => {
+    if (app.run !== run || app.state !== 'playing') {
+      finish(true);
+      return;
+    }
+    window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
+    sent += 1;
+    if (sent < 10) setTimeout(fire, 100);
+    else finish(false);
+  };
+  fire();
+}
+
 function boot() {
   buildStaticUi();
   app.run = createRun(persist.difficulty);
@@ -506,10 +562,17 @@ function boot() {
   syncAll();
   prepareMusic();
 
+  // 접속 후 시간 표시: 1초마다 (타이머는 여기서 한 번만 만든다)
+  setInterval(syncSession, 1000);
+
   // 검사용 창구: 로컬 실행이거나 주소에 ?debug 가 있을 때만 연다.
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   if (local || new URLSearchParams(location.search).has('debug')) {
+    $('debugTools').hidden = false;
+    onClick($('btnBurst'), runBurst);
     window.__rhythm = {
+      lastBurst,
+      session,
       CONFIG,
       app,
       persist,

@@ -12,7 +12,11 @@
   <div class="app">
     <header class="topbar">
       <h1 class="title">리듬 양성소</h1>
-      <p class="state">현재 상태 <strong id="stateBadge" role="status" data-state="ready">준비</strong></p>
+      <div class="topbar-right">
+        <!-- 이번 접속 기록: 10분 연속 실행 검사(T02-C16)에서 시간을 확인하는 용도 -->
+        <p class="session">접속 후 <strong id="hudUptime">0:00</strong> · 시작한 판 <strong id="hudRounds">0판</strong></p>
+        <p class="state">현재 상태 <strong id="stateBadge" role="status" data-state="ready">준비</strong></p>
+      </div>
     </header>
 
     <main class="layout">
@@ -84,6 +88,13 @@
         </dl>
 
         <p class="notice" id="hudNotice" hidden></p>
+
+        <!-- 검사 도구: 로컬 실행이거나 주소에 ?debug 가 있을 때만 보인다 -->
+        <section class="debug" id="debugTools" hidden>
+          <h2>검사 도구</h2>
+          <button type="button" id="btnBurst">같은 키 10회 입력 (1초)</button>
+          <p class="debug-out" id="burstResult">플레이 중에 누르면 첫 레인 키를 100ms 간격으로 10번 보냅니다.</p>
+        </section>
       </aside>
     </main>
   </div>
