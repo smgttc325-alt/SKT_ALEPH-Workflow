@@ -3,12 +3,13 @@
 // 픽셀 좌표로 바꾸는 일은 render.js의 renderScene() 안에서만 한다.
 
 // 비율별 출력 크기. 미리보기 캔버스의 내부 크기와 다운로드 파일 크기가 모두 이 값이다.
-// 카드 1은 1:1만 쓰고, 카드 2에서 4:5·9:16 선택을 연다.
 export const OUTPUT_SIZES = {
   '1:1': { width: 1080, height: 1080 },
   '4:5': { width: 1080, height: 1350 },
   '9:16': { width: 1080, height: 1920 },
 };
+
+export const RATIOS = Object.keys(OUTPUT_SIZES);
 
 export const LIMITS = {
   pos: { min: 0, max: 100 },

@@ -120,4 +120,39 @@ $junk[0] = 0xFF; $junk[1] = 0xD8; $junk[2] = 0xFF; $junk[3] = 0xE0
 # Real PNG saved with a .jpg extension (name and content disagree)
 Copy-Item (Join-Path $Out 'portrait-night.png') (Join-Path $Rej 'png-named.jpg') -Force
 
+# 4) Crop grid PNG 1600x1000: labeled 100px cells (A1..P10), red frame, orange center cross.
+#    Shows exactly which part of the source each output ratio keeps (card 2).
+$w = 1600; $h = 1000
+$bmp = New-Object System.Drawing.Bitmap($w, $h, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+$g = [System.Drawing.Graphics]::FromImage($bmp)
+$g.SmoothingMode = 'AntiAlias'
+$g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+$cellA = New-Object System.Drawing.SolidBrush((Color '#2f3e46'))
+$cellB = New-Object System.Drawing.SolidBrush((Color '#354f52'))
+$labelBrush = New-Object System.Drawing.SolidBrush((Color '#cad2c5'))
+$font = New-Object System.Drawing.Font('Arial', 26, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+$fmt = New-Object System.Drawing.StringFormat
+$fmt.Alignment = [System.Drawing.StringAlignment]::Center
+$fmt.LineAlignment = [System.Drawing.StringAlignment]::Center
+$cols = 'ABCDEFGHIJKLMNOP'
+for ($r = 0; $r -lt 10; $r++) {
+  for ($c = 0; $c -lt 16; $c++) {
+    $brush = if ((($r + $c) % 2) -eq 0) { $cellA } else { $cellB }
+    $g.FillRectangle($brush, $c * 100, $r * 100, 100, 100)
+    $rect = New-Object System.Drawing.RectangleF(($c * 100), ($r * 100), 100, 100)
+    $g.DrawString("$($cols[$c])$($r + 1)", $font, $labelBrush, $rect, $fmt)
+  }
+}
+$gridPen = New-Object System.Drawing.Pen((Color '#84a98c'), 2)
+for ($x = 0; $x -le $w; $x += 100) { $g.DrawLine($gridPen, $x, 0, $x, $h) }
+for ($y = 0; $y -le $h; $y += 100) { $g.DrawLine($gridPen, 0, $y, $w, $y) }
+$framePen = New-Object System.Drawing.Pen((Color '#e63946'), 12)
+$g.DrawRectangle($framePen, 6, 6, $w - 12, $h - 12)
+$crossPen = New-Object System.Drawing.Pen((Color '#f4a261'), 6)
+$g.DrawLine($crossPen, ($w / 2 - 60), ($h / 2), ($w / 2 + 60), ($h / 2))
+$g.DrawLine($crossPen, ($w / 2), ($h / 2 - 60), ($w / 2), ($h / 2 + 60))
+$g.Dispose()
+$bmp.Save((Join-Path $Out 'crop-grid.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+$bmp.Dispose()
+
 Get-ChildItem $Out -Recurse -File | Select-Object @{n='file';e={$_.FullName.Substring($Out.Length + 1)}}, Length | Format-Table -AutoSize

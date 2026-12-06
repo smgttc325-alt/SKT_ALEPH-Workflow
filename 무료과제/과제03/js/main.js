@@ -1,7 +1,8 @@
 // 화면 연결: 컨트롤 → state → 다음 프레임에 renderScene().
 // 화면에만 있고 state에는 없는 편집 값을 만들지 않는다.
+// 다운로드 파일은 미리보기 캔버스를 다시 그린 뒤 그 캔버스를 그대로 PNG로 만든다 (T03-C11~C13).
 
-import { createDefaultState, OUTPUT_SIZES, LIMITS, TEXT_COLORS, clamp } from './state.js';
+import { createDefaultState, OUTPUT_SIZES, RATIOS, LIMITS, TEXT_COLORS, clamp } from './state.js';
 import { renderScene } from './render.js';
 import { readImageFile, formatBytes, formatName } from './loader.js';
 import { ensureFonts } from './fonts.js';
@@ -42,14 +43,53 @@ function sizePreviewCanvas() {
   if (el.preview.height !== height) el.preview.height = height;
 }
 
+function renderNow() {
+  renderQueued = false;
+  sizePreviewCanvas();
+  renderScene(ctx, state, el.preview.width, el.preview.height);
+}
+
 let renderQueued = false;
 function requestRender() {
   if (renderQueued) return;
   renderQueued = true;
   requestAnimationFrame(() => {
-    renderQueued = false;
-    sizePreviewCanvas();
-    renderScene(ctx, state, el.preview.width, el.preview.height);
+    if (renderQueued) renderNow();
+  });
+}
+
+// 글꼴이 준비된 상태로 미리보기를 다시 그리고, 바로 그 캔버스를 파일로 만든다.
+// 미리보기 캔버스의 내부 크기가 곧 출력 크기이므로 미리보기와 파일이 같은 픽셀이 된다.
+async function exportPng() {
+  const fontsOk = await ensureFonts();
+  renderNow();
+  const blob = await new Promise((resolve) => el.preview.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('toBlob failed');
+  return { blob, width: el.preview.width, height: el.preview.height, fontsOk };
+}
+
+// ---------- 비율 ----------
+
+function updateRatioControls() {
+  const { width, height } = OUTPUT_SIZES[state.ratio];
+  el.ratioInfo.textContent = `출력 ${width}×${height}px`;
+  const radio = document.querySelector(`input[name="ratio"][value="${state.ratio}"]`);
+  if (radio) radio.checked = true;
+}
+
+function setRatio(ratio) {
+  if (!OUTPUT_SIZES[ratio]) return false;
+  state.ratio = ratio;
+  updateRatioControls();
+  requestRender();
+  return true;
+}
+
+for (const radio of document.querySelectorAll('input[name="ratio"]')) {
+  radio.addEventListener('change', () => {
+    if (!setRatio(radio.value)) return;
+    const { width, height } = OUTPUT_SIZES[state.ratio];
+    setStatus(`비율을 ${state.ratio}(${width}×${height}px)로 바꿨습니다. 문구 위치는 화면 비율 기준(%)이라 그대로 따라갑니다.`, 'info');
   });
 }
 
@@ -99,12 +139,12 @@ async function loadImageFile(file) {
   // 더 나중에 고른 파일이 있으면 이 결과는 버린다.
   if (seq !== loadSeq) {
     if (result.ok) result.image.bitmap.close?.();
-    return;
+    return false;
   }
 
   if (!result.ok) {
     setStatus(`불러오지 못했습니다 · ${name} — ${result.reason} 지금까지의 작업은 그대로 유지됩니다.`, 'error');
-    return;
+    return false;
   }
 
   const previous = state.image;
@@ -114,6 +154,7 @@ async function loadImageFile(file) {
   requestRender();
   const { format, width, height } = result.image;
   setStatus(`${formatName(format)} 이미지를 불러왔습니다 · ${name} (${width}×${height})`, 'ok');
+  return true;
 }
 
 el.pickImage.addEventListener('click', () => el.fileInput.click());
@@ -296,15 +337,7 @@ function timestamp() {
 el.download.addEventListener('click', async () => {
   el.download.disabled = true;
   try {
-    const fontsOk = await ensureFonts();
-    const { width, height } = OUTPUT_SIZES[state.ratio];
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    renderScene(canvas.getContext('2d'), state, width, height);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('toBlob failed');
-
+    const { blob, width, height, fontsOk } = await exportPng();
     const name = `hanjang-${state.ratio.replace(':', 'x')}-${timestamp()}.png`;
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -327,8 +360,7 @@ el.download.addEventListener('click', async () => {
 // ---------- 시작 ----------
 
 function init() {
-  const { width, height } = OUTPUT_SIZES[state.ratio];
-  el.ratioInfo.textContent = `${state.ratio} · ${width}×${height}px`;
+  updateRatioControls();
   el.bgColor.value = state.background;
   syncTextControls();
   renderImageInfo();
@@ -340,6 +372,34 @@ function init() {
     requestRender();
     if (!ok) setStatus('글꼴(Pretendard)을 불러오지 못해 기본 글꼴로 보입니다.', 'warn');
   });
+
+  // 주소에 ?check를 붙이면 미리보기와 다운로드 파일 대조 검사 패널을 연다 (카드 2 증빙용).
+  if (new URLSearchParams(location.search).has('check')) {
+    import('./check.js').then((m) =>
+      m.mountCheckPanel({
+        state,
+        preview: el.preview,
+        ratios: RATIOS,
+        renderNow,
+        exportPng,
+        setRatio,
+        setStatus,
+        applyText(partial) {
+          Object.assign(state.text, partial);
+          syncTextControls();
+          renderNow();
+        },
+        async loadImageFromUrl(url) {
+          const res = await fetch(url);
+          const blob = await res.blob();
+          const name = url.split('/').pop();
+          const ok = await loadImageFile(new File([blob], name, { type: blob.type }));
+          renderNow();
+          return ok;
+        },
+      }),
+    );
+  }
 }
 
 init();
