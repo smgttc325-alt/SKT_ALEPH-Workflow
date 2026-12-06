@@ -11,7 +11,7 @@
 
 - 노트가 노란 판정선에 닿는 순간 그 줄의 키를 누른다.
 - 판정: Perfect ±40ms · Great ±80ms · Good ±120ms. 놓치면 Miss.
-- Miss는 콤보를 0으로 만들고 HP를 깎는다 (Easy −8% · Normal −7% · Hard −12%). Normal 값은 카드 3에서 −10%와 비교하는 중이다(`evidence/difficulty-compare.md`).
+- Miss는 콤보를 0으로 만들고 HP를 깎는다 (Easy −6% · Normal −7% · Hard −8%). Normal 값은 카드 3에서 −10%와 비교하는 중이다(`evidence/difficulty-compare.md`).
 - 콤보가 기준(Easy 30 · Normal 50 · Hard 70) 이상이면 Perfect·Great마다 HP +1%.
 - 성공: 곡이 끝날 때까지 HP가 남으면 CLEAR. 실패: HP 0%면 GAME OVER.
 - 노트가 없을 때 누른 키는 감점되지 않는다.

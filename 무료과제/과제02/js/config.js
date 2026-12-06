@@ -36,7 +36,7 @@ export const CONFIG = {
       label: 'Easy',
       keys: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], // event.code (키보드의 물리적 위치)
       keyLabels: ['D', 'F', 'J', 'K'],
-      missDamage: 8, // Miss 1회당 HP 감소(%)
+      missDamage: 6, // Miss 1회당 HP 감소(%)
       regenCombo: 30, // 이 콤보 이상이면 회복 시작
       approachSec: 1.6, // 노트가 화면 위에서 판정선까지 내려오는 시간(초). 작을수록 빠름
       chart: {
@@ -70,7 +70,7 @@ export const CONFIG = {
       label: 'Hard',
       keys: ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'],
       keyLabels: ['A', 'S', 'D', 'F', 'J', 'K', 'L', ';'],
-      missDamage: 12,
+      missDamage: 8,
       regenCombo: 70,
       approachSec: 1.2,
       chart: {
