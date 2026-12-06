@@ -1,0 +1,486 @@
+// 리듬 양성소: 진입점
+// 상태 전환, 게임 루프, 화면 갱신을 연결한다.
+
+import { CONFIG } from './config.js';
+import { app, persist, createRun } from './state.js';
+import { applyHit, sweepMisses, accuracyOf } from './judge.js';
+import { transport } from './audio.js';
+import { bindInput } from './input.js';
+import { createRenderer } from './render.js';
+
+const $ = (id) => document.getElementById(id);
+
+const STATE_LABEL = {
+  ready: '준비',
+  playing: '플레이 중',
+  paused: '일시정지',
+  won: 'CLEAR',
+  lost: 'GAME OVER',
+};
+
+const PAUSE_REASON = {
+  user: '',
+  blur: '창이 가려지거나 포커스를 잃어서 자동으로 멈췄습니다.',
+  stall: '화면 갱신이 잠시 끊겨서 자동으로 멈췄습니다.',
+};
+
+const held = new Set(); // 지금 누르고 있는 키 (event.code)
+const renderer = createRenderer($('field'));
+
+let rafId = 0; // 게임 루프는 항상 하나만 돈다
+let lastFrameAt = 0; // 마지막으로 프레임을 처리한 시각(ms)
+let lastAdvanceAt = 0; // 곡 시각이 마지막으로 앞으로 간 시각(ms)
+
+const currentDiff = () => CONFIG.difficulties[app.run.difficulty];
+
+// ───────────────────────── 상태 전환 ─────────────────────────
+
+function selectDifficulty(id) {
+  if (app.state !== 'ready' || !CONFIG.difficulties[id]) return;
+  persist.difficulty = id;
+  app.run = createRun(id);
+  syncAll();
+}
+
+function stepDifficulty(delta) {
+  const order = CONFIG.difficultyOrder;
+  const next = order.indexOf(persist.difficulty) + delta;
+  if (next >= 0 && next < order.length) selectDifficulty(order[next]);
+}
+
+// ready → playing. 새 판은 항상 run을 새로 만들어서 시작한다. (T02-C08, C09)
+function startGame() {
+  if (app.state !== 'ready') return;
+  stopLoop();
+  transport.stop();
+  app.run = createRun(persist.difficulty);
+  transport.begin(CONFIG.song);
+  setState('playing');
+  startLoop();
+}
+
+// playing → paused. 곡 시각(run.t)은 그대로 두고 소리와 루프만 멈춘다. (T02-C15)
+function pauseGame(reason) {
+  if (app.state !== 'playing') return;
+  stopLoop();
+  transport.pause();
+  app.pauseReason = reason;
+  setState('paused');
+}
+
+// paused → playing. 멈춘 곡 시각부터 다시 재생하고 기준 시각을 새로 잡는다.
+function resumeGame() {
+  if (app.state !== 'paused') return;
+  transport.playFrom(app.run.t);
+  setState('playing');
+  startLoop();
+}
+
+// playing → won / lost
+function endGame(result) {
+  stopLoop();
+  transport.stop();
+  setState(result);
+}
+
+// won / lost / paused → ready. 루프와 소리를 정리하고 run을 초기화한다.
+function toReady() {
+  if (app.state !== 'won' && app.state !== 'lost' && app.state !== 'paused') return;
+  stopLoop();
+  transport.stop();
+  app.run = createRun(persist.difficulty);
+  setState('ready');
+}
+
+function setState(next) {
+  app.state = next;
+  syncAll();
+}
+
+// ───────────────────────── 게임 루프 ─────────────────────────
+
+function startLoop() {
+  stopLoop();
+  lastFrameAt = performance.now();
+  lastAdvanceAt = lastFrameAt;
+  rafId = requestAnimationFrame(frame);
+}
+
+function stopLoop() {
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+}
+
+function frame() {
+  rafId = 0;
+  if (app.state !== 'playing') return;
+
+  const now = performance.now();
+  const run = app.run;
+
+  // 화면 갱신이 오래 끊겼다가 돌아온 경우: 끊기기 전 시각에서 멈춘다.
+  // (돌아오자마자 노트가 한꺼번에 Miss 처리되는 일을 막는다: T02-C14)
+  if (now - lastFrameAt > CONFIG.loop.stallMs) {
+    pauseGame('stall');
+    return;
+  }
+  lastFrameAt = now;
+
+  // 곡 시각 갱신. 뒤로 가지 않게 한다.
+  const t = transport.timeAt(now);
+  if (t > run.t) {
+    run.t = t;
+    lastAdvanceAt = now;
+  } else if (now - lastAdvanceAt > CONFIG.loop.clockDeadMs) {
+    // 오디오 시계가 흐르지 않는다: 무음 시계로 바꿔서 이어 간다.
+    transport.toSilent(run.t);
+    run.silent = true;
+    lastAdvanceAt = now;
+  }
+
+  advance(run.t);
+
+  if (app.state === 'playing') {
+    syncHud();
+    draw();
+    rafId = requestAnimationFrame(frame);
+  }
+}
+
+// 곡 시각 t까지 진행: 놓친 노트 처리와 종료 판단
+function advance(t) {
+  const run = app.run;
+  sweepMisses(run, currentDiff(), t);
+  while (run.firstAlive < run.notes.length && run.notes[run.firstAlive].judged) run.firstAlive += 1;
+
+  if (run.hp <= 0) endGame('lost');
+  else if (t >= run.endTime) endGame('won');
+}
+
+// ───────────────────────── 입력 ─────────────────────────
+
+// 레인 키 1회 입력. perfMs는 키를 누른 순간(performance 시간축).
+function hitLane(lane, perfMs) {
+  const run = app.run;
+  if (performance.now() - lastFrameAt > CONFIG.loop.stallMs) {
+    pauseGame('stall');
+    return;
+  }
+  run.presses += 1;
+  const t = transport.timeAt(perfMs);
+  sweepMisses(run, currentDiff(), t);
+  if (run.hp <= 0) {
+    endGame('lost');
+    return;
+  }
+  applyHit(run, currentDiff(), lane, t);
+}
+
+// 처리한 키면 true (브라우저 기본 동작을 막는다)
+function onKeyDown(code, perfMs) {
+  const lane = currentDiff().keys.indexOf(code);
+  if (lane !== -1) {
+    held.add(code);
+    if (app.state === 'playing') hitLane(lane, perfMs);
+    else draw();
+    return true;
+  }
+
+  switch (code) {
+    case 'Enter':
+    case 'NumpadEnter':
+      if (app.state === 'ready') startGame();
+      else if (app.state === 'won' || app.state === 'lost') toReady();
+      else return false;
+      return true;
+    case 'Escape':
+      if (app.state === 'playing') pauseGame('user');
+      else if (app.state === 'paused') resumeGame();
+      else return false;
+      return true;
+    case 'KeyR':
+      if (app.state === 'paused' || app.state === 'won' || app.state === 'lost') toReady();
+      else return false;
+      return true;
+    case 'ArrowLeft':
+    case 'ArrowRight':
+      if (app.state !== 'ready') return false;
+      stepDifficulty(code === 'ArrowLeft' ? -1 : 1);
+      return true;
+    default:
+      return false;
+  }
+}
+
+function onKeyUp(code) {
+  if (held.delete(code) && app.state !== 'playing') draw();
+}
+
+// 창이 가려지거나 포커스를 잃음: 자동 일시정지 (T02-C14)
+function onLeave(reason) {
+  held.clear();
+  if (app.state === 'playing') pauseGame(reason);
+  else draw();
+}
+
+// ───────────────────────── 화면 갱신 ─────────────────────────
+
+const hud = {
+  badge: $('stateBadge'),
+  diff: $('hudDiff'),
+  score: $('hudScore'),
+  combo: $('hudCombo'),
+  maxCombo: $('hudMaxCombo'),
+  hp: $('hudHp'),
+  hpBar: $('hpBar'),
+  hpFill: $('hpFill'),
+  regen: $('hudRegen'),
+  perfect: $('hudPerfect'),
+  great: $('hudGreat'),
+  good: $('hudGood'),
+  miss: $('hudMiss'),
+  presses: $('hudPresses'),
+  time: $('hudTime'),
+  notice: $('hudNotice'),
+};
+
+// 값이 바뀐 경우에만 DOM을 건드린다
+function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+function clock(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key === 'class') node.className = value;
+    else if (key === 'text') node.textContent = value;
+    else node.setAttribute(key, value);
+  }
+  node.append(...children);
+  return node;
+}
+
+const kbd = (label) => el('kbd', { text: label });
+
+function draw() {
+  renderer.draw({ state: app.state, run: app.run, diff: currentDiff(), song: CONFIG.song, held });
+}
+
+function syncHud() {
+  const run = app.run;
+  const diff = currentDiff();
+
+  setText(hud.diff, `${diff.label} · ${diff.keys.length}키`);
+  setText(hud.score, run.score.toLocaleString('ko-KR'));
+  setText(hud.combo, String(run.combo));
+  setText(hud.maxCombo, String(run.maxCombo));
+
+  const hpText = `${run.hp}%`;
+  if (hud.hp.textContent !== hpText) {
+    hud.hp.textContent = hpText;
+    hud.hpFill.style.width = `${run.hp}%`;
+    hud.hpBar.setAttribute('aria-valuenow', String(run.hp));
+    hud.hpBar.dataset.level = run.hp <= 30 ? 'low' : run.hp <= 60 ? 'mid' : 'high';
+  }
+
+  const regenOn = app.state === 'playing' && run.combo >= diff.regenCombo;
+  setText(hud.regen, regenOn ? `회복 중 (콤보 ${diff.regenCombo} 이상)` : `콤보 ${diff.regenCombo} 이상이면 회복`);
+  hud.regen.dataset.active = String(regenOn);
+
+  setText(hud.perfect, String(run.counts.perfect));
+  setText(hud.great, String(run.counts.great));
+  setText(hud.good, String(run.counts.good));
+  setText(hud.miss, String(run.counts.miss));
+  setText(hud.presses, `${run.presses}회`);
+  setText(hud.time, `${clock(Math.min(run.t, run.songLength))} / ${clock(run.songLength)}`);
+
+  const notice = run.silent ? '오디오를 시작할 수 없어 소리 없이 진행합니다.' : '';
+  setText(hud.notice, notice);
+  hud.notice.hidden = !notice;
+}
+
+// 상태가 바뀔 때 전체를 맞춘다: 상태 표시, 안내 화면, 현재 판 정보, 캔버스
+function syncAll() {
+  const state = app.state;
+  const run = app.run;
+
+  setText(hud.badge, STATE_LABEL[state]);
+  hud.badge.dataset.state = state;
+
+  $('overlay').hidden = state === 'playing';
+  $('ovReady').hidden = state !== 'ready';
+  $('ovPaused').hidden = state !== 'paused';
+  $('ovResult').hidden = state !== 'won' && state !== 'lost';
+
+  if (state === 'ready') {
+    for (const button of $('diffButtons').children) {
+      button.setAttribute('aria-checked', String(button.dataset.id === persist.difficulty));
+    }
+    for (const row of document.querySelectorAll('#controls .keys-row')) {
+      row.classList.toggle('current', row.dataset.id === persist.difficulty);
+    }
+  }
+
+  if (state === 'paused') {
+    setText($('pauseReason'), PAUSE_REASON[app.pauseReason] || '');
+    $('pauseReason').hidden = !PAUSE_REASON[app.pauseReason];
+  }
+
+  if (state === 'won' || state === 'lost') {
+    const title = $('resultTitle');
+    setText(title, STATE_LABEL[state]);
+    title.dataset.result = state;
+    setText(
+      $('resultDesc'),
+      state === 'won'
+        ? '곡이 끝날 때까지 HP를 지켰습니다.'
+        : `HP가 0%가 되었습니다. (${clock(run.t)} 지점)`,
+    );
+    const rows = [
+      ['점수', run.score.toLocaleString('ko-KR')],
+      ['정확도', `${accuracyOf(run).toFixed(1)}%`],
+      ['최대 콤보', String(run.maxCombo)],
+      ['남은 HP', `${run.hp}%`],
+      ['Perfect', String(run.counts.perfect)],
+      ['Great', String(run.counts.great)],
+      ['Good', String(run.counts.good)],
+      ['Miss', String(run.counts.miss)],
+    ];
+    $('resultStats').replaceChildren(
+      ...rows.map(([name, value]) => el('div', {}, el('dt', { text: name }), el('dd', { text: value }))),
+    );
+  }
+
+  syncHud();
+  draw();
+}
+
+// 규칙·조작 안내와 난이도 버튼은 CONFIG 값으로 만든다. 설정을 바꾸면 안내도 함께 바뀐다.
+function buildStaticUi() {
+  const ms = (sec) => Math.round(sec * 1000);
+  const order = CONFIG.difficultyOrder.map((id) => [id, CONFIG.difficulties[id]]);
+  const perDiff = (fn) => order.map(([, d]) => `${d.label} ${fn(d)}`).join(' · ');
+  const { judge, score, hp } = CONFIG;
+
+  const rule = (...parts) => {
+    const li = el('li');
+    li.append(...parts);
+    return li;
+  };
+  const strong = (text) => el('strong', { text });
+
+  $('rules').replaceChildren(
+    rule('노트가 노란 ', strong('판정선'), '에 닿는 순간, 그 줄의 키를 누릅니다.'),
+    rule(
+      `판정: Perfect ±${ms(judge.perfect)}ms · Great ±${ms(judge.great)}ms · Good ±${ms(judge.good)}ms`,
+      ` (${score.perfect} · ${score.great} · ${score.good}점)`,
+    ),
+    rule('놓치면 ', strong('Miss'), `: 콤보 0, HP 감소 (${perDiff((d) => `−${d.missDamage}%`)})`),
+    rule(`콤보가 기준(${perDiff((d) => d.regenCombo)}) 이상이면 Perfect·Great마다 HP +${hp.regenPerHit}%`),
+    rule(strong('성공'), ': 곡이 끝날 때까지 HP가 남으면 CLEAR'),
+    rule(strong('실패'), ': HP가 0%가 되면 GAME OVER'),
+    rule('노트가 없을 때 누른 키는 감점 없음'),
+  );
+
+  const keyRows = el('dd');
+  for (const [id, d] of order) {
+    const row = el('span', { class: 'keys-row', 'data-id': id }, el('span', { class: 'name', text: d.label }));
+    d.keyLabels.forEach((label) => row.append(kbd(label)));
+    keyRows.append(row);
+  }
+  const control = (name, ...parts) => {
+    const dd = el('dd');
+    dd.append(...parts);
+    return el('div', {}, el('dt', { text: name }), dd);
+  };
+  $('controls').replaceChildren(
+    el('div', { class: 'lane-keys' }, el('dt', { text: '레인 키 (난이도별)' }), keyRows),
+    control('시작', kbd('Enter'), ' 결과 화면에서는 다시 하기'),
+    control('난이도', kbd('←'), kbd('→'), ' 준비 화면에서 선택'),
+    control('일시정지', kbd('Esc'), ' 다시 누르면 계속'),
+    control('그만두기', kbd('R'), ' 일시정지·결과 화면에서'),
+  );
+
+  $('diffButtons').replaceChildren(
+    ...order.map(([id, d]) =>
+      el(
+        'button',
+        { type: 'button', role: 'radio', 'data-id': id, 'aria-checked': 'false' },
+        el('span', { class: 'name', text: d.label }),
+        el('span', { class: 'sub', text: `${d.keys.length}키 · ${d.keyLabels.join(' ')}` }),
+      ),
+    ),
+  );
+}
+
+// ───────────────────────── 시작 ─────────────────────────
+
+// 버튼을 누른 뒤 포커스가 버튼에 남아 있으면 Enter가 두 번 처리될 수 있어서 포커스를 뗀다.
+function onClick(node, action) {
+  node.addEventListener('click', () => {
+    node.blur();
+    action();
+  });
+}
+
+function boot() {
+  buildStaticUi();
+  app.run = createRun(persist.difficulty);
+
+  // 리스너는 여기서 한 번만 등록한다 (재시작 때 다시 등록하지 않음)
+  bindInput({ onKeyDown, onKeyUp, onLeave });
+  onClick($('btnStart'), startGame);
+  onClick($('btnResume'), resumeGame);
+  onClick($('btnQuit'), toReady);
+  onClick($('btnAgain'), toReady);
+  for (const button of $('diffButtons').children) {
+    onClick(button, () => selectDifficulty(button.dataset.id));
+  }
+
+  // 창 크기가 바뀌면 캔버스 크기만 다시 맞춘다. 게임 상태는 그대로다. (T02-C13)
+  const refit = () => {
+    renderer.resize();
+    draw();
+  };
+  if (window.ResizeObserver) new ResizeObserver(refit).observe($('field'));
+  window.addEventListener('resize', refit);
+
+  renderer.resize();
+  syncAll();
+
+  // 검사용 창구: 로컬 실행이거나 주소에 ?debug 가 있을 때만 연다.
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  if (local || new URLSearchParams(location.search).has('debug')) {
+    window.__rhythm = {
+      CONFIG,
+      app,
+      persist,
+      transport,
+      songTime: () => transport.timeAt(performance.now()),
+      snapshot() {
+        const r = app.run;
+        return {
+          state: app.state,
+          difficulty: r.difficulty,
+          t: r.t,
+          score: r.score,
+          combo: r.combo,
+          maxCombo: r.maxCombo,
+          hp: r.hp,
+          counts: { ...r.counts },
+          presses: r.presses,
+          notes: r.notes.length,
+          clock: transport.mode,
+          loopRunning: rafId !== 0,
+        };
+      },
+    };
+  }
+}
+
+boot();

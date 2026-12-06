@@ -1,0 +1,160 @@
+// 소리 재생과 게임 시계
+//
+// 게임 시각(곡 시각)은 "지금 스피커에서 나오고 있는 소리의 위치"를 기준으로 계산한다.
+// 화면 프레임 수를 세는 방식이 아니어서 음악과 노트가 어긋나지 않는다.
+//
+// 일시정지는 소리를 멈추고 곡 시각을 기억해 두는 방식이다. 재개할 때는 그 시각부터
+// 소리를 다시 틀면서 기준 시각(startAt)을 새로 잡는다. (T02-C14, C15)
+//
+// 오디오를 쓸 수 없는 환경(장치 없음, 브라우저가 재생을 막음)에서는
+// performance.now() 기준의 무음 시계로 바꿔서 게임이 멈추지 않게 한다.
+
+const PRE_ROLL = 0.06; // 재생을 예약할 때 두는 여유(초)
+const noop = () => {};
+
+let ctx = null;
+let master = null;
+let source = null; // 지금 재생 중인 소리 (한 번에 하나뿐)
+let track = null; // 만들어 둔 클릭음 트랙
+let trackKey = '';
+
+function getContext() {
+  if (ctx) return ctx;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  try {
+    ctx = new AudioContextClass({ latencyHint: 'interactive' });
+    master = ctx.createGain();
+    master.gain.value = 0.5;
+    master.connect(ctx.destination);
+  } catch {
+    ctx = null;
+  }
+  return ctx;
+}
+
+function wakeContext() {
+  if (ctx.state === 'running') return;
+  try {
+    const p = ctx.resume();
+    if (p && p.catch) p.catch(noop);
+  } catch {
+    /* 재생이 막힌 경우: 무음 시계 전환은 main.js의 감시가 처리한다 */
+  }
+}
+
+function stopSource() {
+  if (!source) return;
+  try {
+    source.stop();
+  } catch {
+    /* 이미 끝난 소리 */
+  }
+  source.disconnect();
+  source = null;
+}
+
+// 클릭음 메트로놈 트랙을 만든다. 맨 앞에 예비 박이 들어 있다.
+function getTrack(song) {
+  const key = [ctx.sampleRate, song.bpm, song.bars, song.leadInBeats, song.tailSec].join('|');
+  if (track && trackKey === key) return track;
+
+  const sr = ctx.sampleRate;
+  const beatSec = 60 / song.bpm;
+  const totalBeats = song.leadInBeats + song.bars * 4;
+  const length = Math.ceil((totalBeats * beatSec + song.tailSec) * sr);
+  const buffer = ctx.createBuffer(1, length, sr);
+  const data = buffer.getChannelData(0);
+
+  const clickLen = Math.floor(0.05 * sr);
+  const attack = Math.floor(0.001 * sr);
+  const decay = 0.008 * sr;
+
+  for (let b = 0; b < totalBeats; b++) {
+    const lead = b < song.leadInBeats;
+    const accent = !lead && (b - song.leadInBeats) % 4 === 0; // 마디 첫 박
+    const freq = lead ? 1568 : accent ? 1175 : 784;
+    const amp = lead ? 0.6 : accent ? 0.9 : 0.5;
+    const offset = Math.round(b * beatSec * sr);
+    for (let n = 0; n < clickLen && offset + n < length; n++) {
+      const env = Math.min(1, n / attack) * Math.exp(-n / decay);
+      data[offset + n] += Math.sin((2 * Math.PI * freq * n) / sr) * env * amp;
+    }
+  }
+
+  track = buffer;
+  trackKey = key;
+  return buffer;
+}
+
+export const transport = {
+  mode: 'perf', // 'audio': 오디오 시계 / 'perf': 무음 시계
+  song: null,
+  leadIn: 0,
+  startAt: 0, // 오디오 시계에서 곡 시각 0에 해당하는 시각(초)
+  base: 0, // 무음 시계에서 곡 시각 0에 해당하는 performance.now() 값(ms)
+
+  // 새 판: 예비 박부터 재생한다.
+  begin(song) {
+    this.song = song;
+    this.leadIn = (song.leadInBeats * 60) / song.bpm;
+    this.mode = getContext() ? 'audio' : 'perf';
+    this.playFrom(-this.leadIn);
+  },
+
+  // 곡 시각 t0부터 재생한다. 호출할 때마다 기준 시각을 새로 잡는다.
+  playFrom(t0) {
+    stopSource();
+    if (this.mode === 'audio') {
+      try {
+        wakeContext();
+        const node = ctx.createBufferSource();
+        node.buffer = getTrack(this.song);
+        node.connect(master);
+        const when = ctx.currentTime + PRE_ROLL;
+        node.start(when, Math.max(0, this.leadIn + t0));
+        source = node;
+        this.startAt = when - t0;
+        return;
+      } catch {
+        stopSource();
+        this.mode = 'perf';
+      }
+    }
+    this.base = performance.now() + PRE_ROLL * 1000 - t0 * 1000;
+  },
+
+  // 일시정지: 소리를 멈춘다. 곡 시각은 호출한 쪽(run.t)이 기억한다.
+  pause() {
+    stopSource();
+  },
+
+  // 판 종료·초기화: 소리를 정리한다.
+  stop() {
+    stopSource();
+  },
+
+  // 오디오 시계가 흐르지 않을 때: 곡 시각 t부터 무음 시계로 이어 간다.
+  toSilent(t) {
+    stopSource();
+    this.mode = 'perf';
+    this.base = performance.now() - t * 1000;
+  },
+
+  // performance 시간축의 시각(ms)에 해당하는 곡 시각(초).
+  // 키 입력은 event.timeStamp를 넣어서, 처리 지연과 무관하게 실제 누른 순간으로 판정한다.
+  timeAt(perfMs) {
+    if (this.mode !== 'audio') return (perfMs - this.base) / 1000;
+
+    // 스피커 출력 위치와 그때의 시각을 얻어서 그 사이를 이어 붙인다.
+    if (ctx.getOutputTimestamp) {
+      const stamp = ctx.getOutputTimestamp();
+      const age = perfMs - stamp.performanceTime;
+      if (stamp.performanceTime > 0 && age > -200 && age < 500) {
+        return stamp.contextTime + age / 1000 - this.startAt;
+      }
+    }
+    const latency = ctx.outputLatency || ctx.baseLatency || 0;
+    return ctx.currentTime - latency - this.startAt;
+  },
+};
