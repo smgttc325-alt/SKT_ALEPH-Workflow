@@ -76,5 +76,6 @@
 | `evidence/json/json-2-syntax-error.png` | PNG | 800×450 | 없음 | 없음 | 0 | 정상 |
 | `evidence/json/json-3-missing-field.png` | PNG | 800×450 | 없음 | 없음 | 0 | 정상 |
 | `evidence/json/json-4-same-id-changed.png` | PNG | 800×450 | 없음 | 없음 | 0 | 정상 |
+| `evidence/json/json-5-public-missing-field.png` | PNG | 800×449 | 없음 | 없음 | 0 | 정상 |
 
-검사한 파일 76개 · EXIF가 있는 파일 0개 · GPS 위치 정보 0건
+검사한 파일 77개 · EXIF가 있는 파일 0개 · GPS 위치 정보 0건

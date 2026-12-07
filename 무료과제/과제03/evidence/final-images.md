@@ -33,6 +33,7 @@
 
 - 브라우저 화면: `card5/open-browser-1x1.png`, `card5/open-browser-4x5.png`, `card5/open-browser-9x16.png`
 - 사진 앱 확인은 학생이 직접 열어 보고 알려 준 결과다. 사진 앱 화면 캡처는 남기지 않았다.
+- 배포 뒤 공개 주소(`…/과제03/evidence/final/`)에서도 세 파일이 `image/png`로 열렸고, 용량과 디코딩된 크기가 로컬 파일과 같았다 (2026-12-07, 배포 커밋 `37d7120d99ce9deb76708a015fad6cd8d423e1c2`).
 
 ## 통과 기준 확인
 
