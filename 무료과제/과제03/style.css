@@ -210,6 +210,10 @@ input[type='color'] {
 .image-panel { display: flex; flex-direction: column; }
 .templates { flex: 1 1 auto; min-height: 150px; display: flex; flex-direction: column; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 2px; }
 .templates h2 { margin-bottom: 2px; }
+.tpl-title-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
+.tpl-title-row h2 { margin: 0; }
+.tpl-io { display: flex; gap: 4px; }
+.tpl-io .btn.small { margin-top: 0; padding: 2px 6px; font-size: 11px; white-space: nowrap; }
 .tpl-hint { margin: 0 0 6px; }
 .tpl-new { display: flex; gap: 6px; align-items: center; }
 .tpl-new input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 12px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; }

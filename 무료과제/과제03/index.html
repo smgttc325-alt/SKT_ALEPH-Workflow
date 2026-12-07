@@ -47,7 +47,14 @@
       </fieldset>
 
       <section class="templates" aria-labelledby="tpl-title">
-        <h2 id="tpl-title">템플릿</h2>
+        <div class="tpl-title-row">
+          <h2 id="tpl-title">템플릿</h2>
+          <div class="tpl-io">
+            <button type="button" id="tpl-export" class="btn ghost small" title="저장된 템플릿을 JSON 파일로 내려받습니다">JSON 내보내기</button>
+            <button type="button" id="tpl-import" class="btn ghost small" title="내보낸 JSON 파일의 템플릿을 지금 목록에 합칩니다">JSON 가져오기</button>
+            <input type="file" id="tpl-file" accept=".json,application/json" hidden>
+          </div>
+        </div>
         <p class="hint tpl-hint">비율·배경색·문구 설정을 저장합니다 (사진 제외).</p>
         <form id="tpl-form" class="tpl-new">
           <input type="text" id="tpl-name" maxlength="40" placeholder="새 템플릿 이름" aria-label="새 템플릿 이름" autocomplete="off">

@@ -36,12 +36,18 @@ const isDate = (v) => typeof v === 'string' && !Number.isNaN(Date.parse(v));
 
 // 템플릿 하나를 검사해 틀린 점을 사람이 읽을 문장으로 돌려준다. 빈 배열이면 통과.
 // label 예: "2번째 템플릿"
+// 영문 항목 이름 뒤에 조사(이/가)를 바로 붙이면 틀리기 쉬워서 "○○ 항목", "○○ 값"으로 쓴다.
+const shown = (v) => {
+  const s = JSON.stringify(v) ?? String(v);
+  return s.length > 30 ? `${s.slice(0, 30)}…` : s;
+};
+
 export function validateTemplate(t, label = '템플릿') {
   const errors = [];
-  if (!t || typeof t !== 'object' || Array.isArray(t)) return [`${label}이 객체가 아닙니다.`];
+  if (!t || typeof t !== 'object' || Array.isArray(t)) return [`${label}이 { } 객체가 아닙니다.`];
   const need = (key, ok, what) => {
-    if (!(key in t)) errors.push(`${label}에 ${key}가 없습니다.`);
-    else if (!ok(t[key])) errors.push(`${label}의 ${key}가 ${what}이 아닙니다.`);
+    if (!(key in t)) errors.push(`${label}에 ${key} 항목이 없습니다.`);
+    else if (!ok(t[key])) errors.push(`${label}의 ${key} 값이 올바르지 않습니다: ${shown(t[key])} (${what}만 가능).`);
   };
   need('id', (v) => typeof v === 'string' && v.trim() !== '' && v.length <= 100, '1~100자 문자열');
   need('name', (v) => typeof v === 'string' && v.trim() !== '' && v.trim().length <= NAME_MAX, `1~${NAME_MAX}자 문자열`);
@@ -50,14 +56,14 @@ export function validateTemplate(t, label = '템플릿') {
   need('createdAt', isDate, '날짜 문자열');
   need('updatedAt', isDate, '날짜 문자열');
   if (!('text' in t)) {
-    errors.push(`${label}에 text가 없습니다.`);
+    errors.push(`${label}에 text 항목이 없습니다.`);
   } else if (!t.text || typeof t.text !== 'object' || Array.isArray(t.text)) {
-    errors.push(`${label}의 text가 객체가 아닙니다.`);
+    errors.push(`${label}의 text 값이 { } 객체가 아닙니다.`);
   } else {
     const x = t.text;
     const needText = (key, ok, what) => {
-      if (!(key in x)) errors.push(`${label}의 text에 ${key}가 없습니다.`);
-      else if (!ok(x[key])) errors.push(`${label}의 text.${key}가 ${what}이 아닙니다.`);
+      if (!(key in x)) errors.push(`${label}의 text에 ${key} 항목이 없습니다.`);
+      else if (!ok(x[key])) errors.push(`${label}의 text.${key} 값이 올바르지 않습니다: ${shown(x[key])} (${what}만 가능).`);
     };
     needText('content', (v) => typeof v === 'string', '문자열');
     for (const [key, r] of Object.entries(RANGES)) needText(key, (v) => isNum(v) && v >= r.min && v <= r.max, `${r.min}~${r.max} 사이 숫자`);
@@ -71,7 +77,7 @@ export function validateTemplate(t, label = '템플릿') {
 
 // 목록 전체 검사: 항목마다 검사하고 id가 겹치는지도 본다.
 export function validateList(list) {
-  if (!Array.isArray(list)) return { valid: [], errors: ['templates가 배열이 아닙니다.'] };
+  if (!Array.isArray(list)) return { valid: [], errors: ['templates 값이 [ ] 배열이 아닙니다.'] };
   const errors = [];
   const valid = [];
   const seen = new Set();
@@ -237,4 +243,83 @@ export function deleteTemplate(id) {
   if (!old) return { ok: false, reason: '그 템플릿을 찾을 수 없습니다. 다른 창에서 지웠을 수 있습니다.' };
   const res = commit(templates.filter((x) => x.id !== id));
   return res.ok ? { ok: true, template: copy(old) } : res;
+}
+
+// ---------- JSON 내보내기·가져오기 (카드 5: T03-C22~C24) ----------
+// 파일 형식: { app: "hanjang", version: 1, exportedAt, templates: [...] }
+// 가져오기 순서: JSON.parse → 파일 전체 검사 → 모두 통과했을 때만 합친 목록을 한 번에 저장.
+// 하나라도 틀리면 저장소와 화면 목록을 건드리지 않는다.
+
+export const APP_ID = 'hanjang';
+export const IMPORT_MAX_BYTES = 1024 * 1024;
+export const IMPORT_MAX_TEMPLATES = 200;
+const TEXT_KEYS = ['content', 'x', 'y', 'size', 'color', 'align', 'weight', 'shadow', 'lineHeight', 'boxWidth'];
+
+export function exportData() {
+  return { app: APP_ID, version: STORE_VERSION, exportedAt: new Date().toISOString(), templates: list() };
+}
+
+// 검사를 통과한 템플릿에서 아는 필드만 골라 새 객체로 만든다 (파일에 섞인 다른 값은 저장하지 않는다).
+function pick(t) {
+  const text = {};
+  for (const k of TEXT_KEYS) text[k] = t.text[k];
+  return { id: t.id, name: cleanName(t.name), ratio: t.ratio, background: t.background, text, createdAt: t.createdAt, updatedAt: t.updatedAt };
+}
+
+// 만든 때·고친 때를 빼고 내용이 같은지.
+function sameContent(a, b) {
+  return a.name === b.name && a.ratio === b.ratio && a.background === b.background && TEXT_KEYS.every((k) => a.text[k] === b.text[k]);
+}
+
+// 파일 내용(문자열)을 읽어 검사한다. 저장은 하지 않는다.
+// 돌려주는 값: { ok: true, templates } 또는 { ok: false, errors: [사람이 읽을 문장...] }
+export function parseImport(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (err) {
+    return { ok: false, errors: [`JSON 구문 오류가 있어 읽을 수 없습니다 (${err.message}).`] };
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return { ok: false, errors: ['파일의 맨 바깥이 { } 객체가 아닙니다.'] };
+  }
+  const errors = [];
+  if (!('app' in data)) errors.push(`app 항목이 없습니다 (이 도구에서 내보낸 파일은 "${APP_ID}").`);
+  else if (data.app !== APP_ID) errors.push(`app 값이 올바르지 않습니다: ${shown(data.app)} (이 도구의 파일은 "${APP_ID}"). 다른 도구의 파일일 수 있습니다.`);
+  if (!('version' in data)) errors.push('version 항목이 없습니다.');
+  else if (data.version !== STORE_VERSION) errors.push(`version 값이 올바르지 않습니다: ${shown(data.version)} (지원하는 값은 ${STORE_VERSION}).`);
+  if (!('templates' in data)) errors.push('templates 항목이 없습니다.');
+  else if (!Array.isArray(data.templates)) errors.push('templates 값이 [ ] 배열이 아닙니다.');
+  else if (data.templates.length > IMPORT_MAX_TEMPLATES) errors.push(`템플릿이 ${data.templates.length}개로 한 번에 가져올 수 있는 ${IMPORT_MAX_TEMPLATES}개를 넘습니다.`);
+  else errors.push(...validateList(data.templates).errors);
+  if (errors.length) return { ok: false, errors };
+  return { ok: true, templates: data.templates.map(pick) };
+}
+
+// 검사를 통과한 템플릿을 지금 목록 뒤에 합친다 (학생 결정: 합치기, 중복은 건너뜀).
+// 같은 id·같은 내용이면 건너뛰고, 같은 id·다른 내용이면 새 id로 따로 추가한다. 저장은 한 번만 한다.
+export function importTemplates(incoming) {
+  const before = templates.length;
+  const next = [...templates];
+  let added = 0;
+  let skipped = 0;
+  let reissued = 0;
+  for (const item of incoming) {
+    let t = item;
+    const existing = next.find((x) => x.id === t.id);
+    if (existing && sameContent(existing, t)) {
+      skipped += 1;
+      continue;
+    }
+    if (existing) {
+      t = { ...t, text: { ...t.text }, id: crypto.randomUUID() };
+      reissued += 1;
+    }
+    next.push(t);
+    added += 1;
+  }
+  if (added === 0) return { ok: true, before, after: before, added, skipped, reissued };
+  const res = commit(next);
+  if (!res.ok) return { ...res, before, after: before };
+  return { ok: true, before, after: templates.length, added, skipped, reissued };
 }

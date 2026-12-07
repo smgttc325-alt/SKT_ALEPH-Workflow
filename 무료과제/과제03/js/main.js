@@ -36,6 +36,9 @@ const el = {
   tplForm: $('tpl-form'),
   tplName: $('tpl-name'),
   tplList: $('tpl-list'),
+  tplExport: $('tpl-export'),
+  tplImport: $('tpl-import'),
+  tplFile: $('tpl-file'),
 };
 
 const ctx = el.preview.getContext('2d');
@@ -604,6 +607,65 @@ window.addEventListener('storage', (e) => {
   setStatus(notice ?? '다른 창에서 템플릿이 바뀌어 목록을 새로 읽었습니다.', notice ? 'warn' : 'info');
 });
 
+// ---------- 템플릿 JSON 내보내기·가져오기 (카드 5: T03-C22~C24) ----------
+
+el.tplExport.addEventListener('click', () => {
+  const data = Templates.exportData();
+  if (!data.templates.length) return setStatus('내보낼 템플릿이 없습니다. 먼저 "새로 저장"으로 템플릿을 만드세요.', 'warn');
+  const name = `hanjang-templates-${timestamp()}.json`;
+  saveBlob(new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: 'application/json' }), name);
+  setStatus(`템플릿 ${data.templates.length}개를 JSON 파일로 내보냈습니다 · ${name}. 사진은 담기지 않습니다.`, 'ok');
+});
+
+el.tplImport.addEventListener('click', () => el.tplFile.click());
+
+el.tplFile.addEventListener('change', async () => {
+  const file = el.tplFile.files?.[0];
+  el.tplFile.value = ''; // 같은 파일을 다시 고를 수 있게
+  if (file) await importTemplateFile(file);
+});
+
+// 파일 읽기 → JSON 구문 → 전체 검사 → 모두 통과할 때만 한 번에 저장.
+// 거부하면 저장소와 목록을 건드리지 않고, 이유와 가져오기 전후 개수를 보여 준다.
+async function importTemplateFile(file) {
+  disarmDelete();
+  renamingId = null;
+  const before = Templates.list().length;
+  const reject = (why) =>
+    setStatus(`JSON 가져오기 거부 · ${file.name}: ${why} 아무것도 저장하지 않았습니다 (템플릿 ${before}개 → ${before}개, 그대로).`, 'error');
+
+  if (!/\.json$/i.test(file.name)) return reject('.json 파일만 가져올 수 있습니다.');
+  if (file.size === 0) return reject('빈 파일입니다.');
+  if (file.size > Templates.IMPORT_MAX_BYTES) return reject(`파일이 너무 큽니다 (${formatBytes(file.size)}, 최대 ${formatBytes(Templates.IMPORT_MAX_BYTES)}).`);
+
+  let text;
+  try {
+    text = await file.text();
+  } catch {
+    return reject('파일을 읽지 못했습니다.');
+  }
+
+  const parsed = Templates.parseImport(text);
+  if (!parsed.ok) {
+    const more = parsed.errors.length > 2 ? ` 외 ${parsed.errors.length - 2}건.` : '';
+    return reject(`${parsed.errors.slice(0, 2).join(' ')}${more}`);
+  }
+  if (!parsed.templates.length) {
+    return setStatus(`${file.name}에 템플릿이 없어 바뀐 것이 없습니다 (템플릿 ${before}개 그대로).`, 'warn');
+  }
+
+  const res = Templates.importTemplates(parsed.templates);
+  if (!res.ok) return reject(res.reason);
+  renderTemplateList();
+  const reissued = res.reissued ? `(그중 ${res.reissued}개는 같은 id인데 내용이 달라 새 id로 추가)` : '';
+  const parts = [`${res.added}개 추가${reissued}`];
+  if (res.skipped) parts.push(`이미 있는 ${res.skipped}개 건너뜀`);
+  setStatus(
+    `JSON 가져오기 완료 · ${file.name}: 파일의 템플릿 ${parsed.templates.length}개 중 ${parts.join(', ')}. 템플릿 ${res.before}개 → ${res.after}개.`,
+    res.added ? 'ok' : 'info',
+  );
+}
+
 // ---------- 다운로드 ----------
 
 function timestamp() {
@@ -612,19 +674,24 @@ function timestamp() {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
+// 만든 파일을 내려받게 한다 (PNG와 템플릿 JSON이 함께 쓴다).
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 el.download.addEventListener('click', async () => {
   el.download.disabled = true;
   try {
     const { blob, width, height, fontsOk } = await exportPng();
     const name = `hanjang-${state.ratio.replace(':', 'x')}-${timestamp()}.png`;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    saveBlob(blob, name);
 
     const fontNote = fontsOk ? '' : ' — 글꼴을 불러오지 못해 기본 글꼴로 저장되었을 수 있습니다.';
     setStatus(`PNG로 저장했습니다 · ${name} (${width}×${height}, ${formatBytes(blob.size)})${fontNote}`, fontsOk ? 'ok' : 'warn');

@@ -1,0 +1,67 @@
+{
+  "app": "hanjang",
+  "version": 1,
+  "exportedAt": "2026-12-07T00:52:44.316Z",
+  "templates": [
+    {
+      "id": "43b87efd-fb08-4f09-a785-b048e7db1f76",
+      "name": "가을 바다",
+      "ratio": "4:5",
+      "background": "#118ab2",
+      "text": {
+        "content": "가을 바다로 떠나요",
+        "x": 50,
+        "y": 30,
+        "size": 100,
+        "color": "#ffd166",
+        "align": "center",
+        "weight": 700,
+        "shadow": true,
+        "lineHeight": 1.35,
+        "boxWidth": 84
+      },
+      "createdAt": "2026-12-06T23:46:37.954Z",
+      "updatedAt": "2026-12-06T23:48:23.698Z"
+    },
+    {
+      "id": "ed028b6d-1ba4-4582-8989-2b387c46a214",
+      "name": "스토리 공지",
+      "ratio": "9:16",
+      "background": "#f4f1de",
+      "text": {
+        "content": "이번 주 금요일\n작은 전시를 엽니다",
+        "x": 10,
+        "y": 30,
+        "size": 90,
+        "color": "#111111",
+        "align": "left",
+        "weight": 400,
+        "shadow": true,
+        "lineHeight": 1.35,
+        "boxWidth": 84
+      },
+      "createdAt": "2026-12-06T23:46:52.032Z",
+      "updatedAt": "2026-12-06T23:46:52.032Z"
+    },
+    {
+      "id": "43b87efd-fb08-4f09-a785-b048e7db1f76",
+      "name": "주말 공지",
+      "ratio": "1:1",
+      "background": "#2b2d42",
+      "text": {
+        "content": "토요일 오후 2시\n작은 전시 마지막 날",
+        "x": 50,
+        "y": 50,
+        "size": 72,
+        "color": "#06d6a0",
+        "align": "center",
+        "weight": 700,
+        "shadow": true,
+        "lineHeight": 1.35,
+        "boxWidth": 84
+      },
+      "createdAt": "2026-12-07T00:52:43.967Z",
+      "updatedAt": "2026-12-07T00:52:43.967Z"
+    }
+  ]
+}

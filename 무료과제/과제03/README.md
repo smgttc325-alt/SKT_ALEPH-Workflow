@@ -3,7 +3,7 @@
 사진 한 장에 문장 하나를 얹어 문구 카드를 만들고 PNG로 내려받는 브라우저 도구. SKT ALEPH 무료 과제 03 결과물이다.
 
 - 바로 쓰기: <https://smgttc325-alt.github.io/SKT_ALEPH-Workflow/%EB%AC%B4%EB%A3%8C%EA%B3%BC%EC%A0%9C/%EA%B3%BC%EC%A0%9C03/>
-- 진행 상태: 카드 1(편집과 미리보기) 구현·검사 완료 (`evidence/card1-edit.md`), 카드 2(세 비율 미리보기·다운로드 일치) 구현·검사 완료 (`evidence/ratio-match.md`), 카드 3(극단 입력 12건) 검사·수정 완료 (`evidence/edge-cases.md`), 카드 4(템플릿 저장·불러오기·수정·삭제) 구현·검사 완료 (`evidence/template-crud.md`).
+- 진행 상태: 카드 1(편집과 미리보기) 구현·검사 완료 (`evidence/card1-edit.md`), 카드 2(세 비율 미리보기·다운로드 일치) 구현·검사 완료 (`evidence/ratio-match.md`), 카드 3(극단 입력 12건) 검사·수정 완료 (`evidence/edge-cases.md`), 카드 4(템플릿 저장·불러오기·수정·삭제) 구현·검사 완료 (`evidence/template-crud.md`), 카드 5(JSON 내보내기·가져오기, 완성 이미지, 안전 점검) 구현·검사 완료 (`evidence/json-import.md`, `evidence/final-images.md`, `evidence/image-sources.md`, `evidence/safety-check.md`).
 - 설치와 로그인 없이 브라우저에서 바로 실행된다. 빌드 도구와 외부 라이브러리를 쓰지 않는다.
 - 불러온 이미지는 서버로 보내지 않고 이 브라우저 안에서만 처리한다.
 
@@ -22,6 +22,9 @@
 - **삭제**: 한 번 누르면 "정말 삭제"로 바뀌고, 5초 안에 한 번 더 눌러야 지워진다.
 - 템플릿은 이 브라우저의 저장소(`localStorage`의 `hanjang.templates`)에 남아 새로고침해도 그대로다. 다른 브라우저나 기기와는 공유되지 않는다.
 - 저장값이 망가져 있으면 도구를 멈추지 않고 읽을 수 있는 만큼으로 시작하며, 원래 값은 `hanjang.templates.backup`에 보관하고 알림을 보여 준다.
+- **JSON 내보내기**: 저장된 템플릿 전부를 `hanjang-templates-<날짜-시각>.json` 파일로 내려받는다. 다른 브라우저나 기기로 옮길 때 쓴다.
+- **JSON 가져오기**: 내보낸 파일의 템플릿을 지금 목록 뒤에 합친다. 같은 id·같은 내용은 건너뛰고, 같은 id인데 내용이 다르면 새 id로 따로 추가한다.
+- 가져올 파일은 먼저 전체를 검사한다 (JSON 구문, 도구 이름, 버전, 템플릿마다 필수 항목·값 범위, 파일 안 id 중복, 1MB 이하). 하나라도 틀리면 아무것도 저장하지 않고, 무엇이 틀렸는지와 가져오기 전후 템플릿 개수를 상태 칸에 보여 준다.
 
 ## 문구 줄바꿈과 넘침
 
@@ -52,18 +55,21 @@
 | `js/state.js` | 편집 상태 기본값, 비율별 출력 크기, 값 범위 |
 | `js/render.js` | 미리보기와 다운로드가 함께 쓰는 그리기 함수 |
 | `js/loader.js` | 이미지 파일 검사와 디코딩 |
-| `js/templates.js` | 템플릿 저장소: 검사, 읽기, 만들기·덮어쓰기·이름 바꾸기·삭제 (id로만 찾음) |
+| `js/templates.js` | 템플릿 저장소: 검사, 읽기, 만들기·덮어쓰기·이름 바꾸기·삭제 (id로만 찾음), JSON 내보내기·가져오기 |
 | `js/fonts.js` | 글꼴 로딩 확인 |
 | `js/check.js` | 대조 검사 패널 (`?check`일 때만 불러옴) |
 | `js/edge-check.js` | 극단 입력 12건 검사기 (패널의 "극단 입력 12건" 버튼을 누를 때만 불러옴) |
 | `fonts/` | Pretendard 글꼴과 라이선스 |
 | `samples/` | 검사용 이미지(코드로 생성)와 거부용 파일 |
-| `tools/` | 로컬 서버(`dev_server.py`, 대조 검사 증빙을 `evidence/`에 저장하는 기능 포함), 샘플 생성(`make_samples.ps1`) |
-| `evidence/` | 카드별 검사 기록 |
+| `tools/` | 로컬 서버(`dev_server.py`, 대조 검사 증빙을 `evidence/`에 저장하는 기능 포함), 샘플 생성(`make_samples.ps1`), JSON 검사 파일 생성(`make_json_cases.py`), 메타데이터·파일 구조 검사(`check_metadata.py`) |
+| `evidence/` | 카드별 검사 기록, 완성 이미지 3개(`evidence/final/`) |
 
 로컬에서 확인: 이 폴더에서 `py tools/dev_server.py`를 실행하고 `http://localhost:5503`을 연다.
+
+공개 이미지의 위치 정보 검사: `py tools/check_metadata.py` (`samples/`와 `evidence/` 전체). `--self-test`를 붙이면 GPS를 넣은 대조 파일로 검사기 자체를 먼저 확인한다.
 
 ## 출처와 라이선스
 
 - 글꼴: [Pretendard](https://github.com/orioncactus/pretendard) v1.3.9 (Regular, Bold), SIL Open Font License 1.1. 라이선스 전문은 `fonts/LICENSE-Pretendard.txt`.
-- `samples/`의 이미지: `tools/make_samples.ps1`로 직접 그린 본인 제작 이미지. 사진이 아니어서 촬영 위치 같은 메타데이터가 없다.
+- `samples/`의 이미지: `tools/make_samples.ps1`로 직접 그린 본인 제작 이미지. 사진이 아니어서 촬영 위치 같은 메타데이터가 없다. 예외로 거부 확인용 `samples/reject/pixel.webp`(1×1)는 Google WebP FAQ의 코드 샘플 값이다 (Apache License 2.0).
+- 완성 이미지 3개(`evidence/final/`)는 위 샘플로 이 도구에서 만든 본인 제작 이미지다. 파일별 출처는 `evidence/image-sources.md`.
