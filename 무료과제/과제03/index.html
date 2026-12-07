@@ -17,7 +17,7 @@
   </header>
 
   <main class="workspace">
-    <section class="panel" aria-labelledby="image-tools-title">
+    <section class="panel image-panel" aria-labelledby="image-tools-title">
       <h2 id="image-tools-title">이미지</h2>
 
       <div class="field">
@@ -45,6 +45,16 @@
         <label><input type="radio" name="ratio" value="9:16"><span>9:16 스토리</span></label>
         <p id="ratio-info" class="hint"></p>
       </fieldset>
+
+      <section class="templates" aria-labelledby="tpl-title">
+        <h2 id="tpl-title">템플릿</h2>
+        <p class="hint tpl-hint">비율·배경색·문구 설정을 저장합니다 (사진 제외).</p>
+        <form id="tpl-form" class="tpl-new">
+          <input type="text" id="tpl-name" maxlength="40" placeholder="새 템플릿 이름" aria-label="새 템플릿 이름" autocomplete="off">
+          <button type="submit" class="btn small">새로 저장</button>
+        </form>
+        <ul id="tpl-list" class="tpl-list" aria-label="저장된 템플릿"></ul>
+      </section>
     </section>
 
     <section class="stage" id="stage" aria-label="미리보기">

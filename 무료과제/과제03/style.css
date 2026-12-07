@@ -206,6 +206,29 @@ input[type='color'] {
 }
 .overflow-warning[hidden] { display: none; }
 
+/* 템플릿 (왼쪽 칸 아래). 목록이 길어지면 목록 안에서만 스크롤한다. */
+.image-panel { display: flex; flex-direction: column; }
+.templates { flex: 1 1 auto; min-height: 150px; display: flex; flex-direction: column; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 2px; }
+.templates h2 { margin-bottom: 2px; }
+.tpl-hint { margin: 0 0 6px; }
+.tpl-new { display: flex; gap: 6px; align-items: center; }
+.tpl-new input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 12px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; }
+.tpl-new .btn { margin-top: 0; white-space: nowrap; }
+.tpl-list { list-style: none; margin: 8px 0 0; padding: 0; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.tpl-list .empty { color: var(--muted); font-size: 12px; padding: 4px 0; }
+.tpl-item { border: 1px solid var(--line); border-radius: 8px; padding: 5px 7px; margin-bottom: 5px; background: #fff; }
+.tpl-item.active { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.tpl-head { display: flex; align-items: baseline; gap: 6px; }
+.tpl-name { font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; min-width: 0; }
+.tpl-meta { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.tpl-state { font-size: 11px; color: var(--accent); margin: 1px 0 0; }
+.tpl-actions { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.tpl-actions .btn.small { margin-top: 0; padding: 2px 6px; font-size: 11px; }
+.tpl-actions .btn.danger { border-color: var(--error); color: var(--error); }
+.tpl-actions .btn.danger.armed { background: var(--error); color: #fff; }
+.tpl-rename { display: flex; gap: 4px; margin-top: 2px; }
+.tpl-rename input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 12px; padding: 3px 6px; border: 1px solid var(--accent); border-radius: 6px; }
+
 /* 문구 도구 */
 textarea {
   width: 100%;

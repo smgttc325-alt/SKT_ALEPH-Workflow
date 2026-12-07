@@ -6,6 +6,7 @@ import { createDefaultState, OUTPUT_SIZES, RATIOS, LIMITS, TEXT_COLORS, clamp } 
 import { renderScene, measureOverflow } from './render.js';
 import { readImageFile, formatBytes, formatName } from './loader.js';
 import { ensureFonts } from './fonts.js';
+import * as Templates from './templates.js';
 
 const state = createDefaultState();
 const $ = (id) => document.getElementById(id);
@@ -32,6 +33,9 @@ const el = {
   color: $('text-color'),
   swatches: $('color-swatches'),
   shadow: $('text-shadow'),
+  tplForm: $('tpl-form'),
+  tplName: $('tpl-name'),
+  tplList: $('tpl-list'),
 };
 
 const ctx = el.preview.getContext('2d');
@@ -49,6 +53,7 @@ function renderNow() {
   sizePreviewCanvas();
   renderScene(ctx, state, el.preview.width, el.preview.height);
   updateOverflowWarning();
+  updateTemplateDirty();
 }
 
 // 문구가 카드 밖으로 나가면 경고만 한다 (학생 결정). 글자 크기·위치는 바꾸지 않는다.
@@ -357,6 +362,248 @@ function endDrag(e) {
 el.preview.addEventListener('pointerup', endDrag);
 el.preview.addEventListener('pointercancel', endDrag);
 
+// ---------- 템플릿 (카드 4: T03-C17~C21) ----------
+// 목록은 언제나 templates.js가 저장소와 맞춰 둔 목록으로 다시 그린다.
+// activeTemplateId는 "지금 편집이 어느 템플릿에서 왔는지" 보여 주는 화면 표시용이다. 편집 값이 아니다.
+
+let activeTemplateId = null;
+let armedDeleteId = null;
+let armedTimer = 0;
+let renamingId = null;
+
+function shortTime(iso) {
+  const d = new Date(iso);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function button(label, act, extra = '') {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = `btn small ${extra}`.trim();
+  b.dataset.act = act;
+  b.textContent = label;
+  return b;
+}
+
+function dirtyText(t) {
+  return Templates.sameAsState(t, state) ? '편집 중 · 저장된 내용과 같음' : '편집 중 · 저장 안 한 변경 있음';
+}
+
+function renderTemplateList() {
+  const items = Templates.list();
+  if (activeTemplateId && !items.some((t) => t.id === activeTemplateId)) activeTemplateId = null;
+  el.tplList.replaceChildren();
+  if (!items.length) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = '저장된 템플릿이 없습니다. 이름을 적고 "새로 저장"을 누르면 지금 편집이 템플릿이 됩니다.';
+    el.tplList.append(li);
+    return;
+  }
+  for (const t of items) {
+    const li = document.createElement('li');
+    li.className = 'tpl-item';
+    li.dataset.id = t.id;
+    const active = t.id === activeTemplateId;
+    if (active) {
+      li.classList.add('active');
+      li.setAttribute('aria-current', 'true');
+    }
+
+    if (renamingId === t.id) {
+      const form = document.createElement('form');
+      form.className = 'tpl-rename';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.maxLength = Templates.NAME_MAX;
+      input.value = t.name;
+      input.setAttribute('aria-label', '템플릿 새 이름');
+      const ok = document.createElement('button');
+      ok.type = 'submit';
+      ok.className = 'btn small';
+      ok.textContent = '확인';
+      form.append(input, ok, button('취소', 'rename-cancel', 'ghost'));
+      li.append(form);
+    } else {
+      const head = document.createElement('div');
+      head.className = 'tpl-head';
+      const name = document.createElement('span');
+      name.className = 'tpl-name';
+      name.textContent = t.name;
+      name.title = t.name;
+      const meta = document.createElement('span');
+      meta.className = 'tpl-meta';
+      meta.textContent = `${t.ratio} · ${shortTime(t.updatedAt)}`;
+      meta.title = `만든 때 ${new Date(t.createdAt).toLocaleString()} / 고친 때 ${new Date(t.updatedAt).toLocaleString()}`;
+      head.append(name, meta);
+      li.append(head);
+    }
+
+    if (active) {
+      const st = document.createElement('p');
+      st.className = 'tpl-state';
+      st.textContent = dirtyText(t);
+      li.append(st);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'tpl-actions';
+    actions.append(button('불러오기', 'load'));
+    if (active) actions.append(button('덮어쓰기', 'overwrite', 'primary'));
+    actions.append(button('이름', 'rename', 'ghost'));
+    const armed = armedDeleteId === t.id;
+    actions.append(button(armed ? '정말 삭제' : '삭제', 'delete', `danger ${armed ? 'armed' : 'ghost'}`));
+    li.append(actions);
+    el.tplList.append(li);
+  }
+}
+
+// 편집할 때마다 "고친 내용이 아직 저장 안 됨" 표시만 바꾼다 (목록 전체를 다시 그리지 않는다).
+function updateTemplateDirty() {
+  if (!activeTemplateId) return;
+  const st = el.tplList.querySelector('.tpl-item.active .tpl-state');
+  const t = Templates.getTemplate(activeTemplateId);
+  if (st && t) st.textContent = dirtyText(t);
+}
+
+function disarmDelete() {
+  clearTimeout(armedTimer);
+  armedDeleteId = null;
+}
+
+// 목록을 다시 그리면 누른 버튼이 사라져 키보드 초점이 문서 처음으로 간다.
+// 같은 템플릿의 같은 동작 버튼으로 초점을 돌려 놓는다 (키보드로 "삭제" → Enter로 "정말 삭제"가 되게).
+function focusAction(id, act) {
+  const item = [...el.tplList.querySelectorAll('.tpl-item')].find((li) => li.dataset.id === id);
+  item?.querySelector(`[data-act="${act}"]`)?.focus();
+}
+
+function applyTemplate(t) {
+  state.ratio = t.ratio;
+  state.background = t.background;
+  state.text = { ...state.text, ...t.text };
+  updateRatioControls();
+  el.bgColor.value = state.background;
+  syncTextControls();
+  requestRender();
+}
+
+function templateFailed(what, reason) {
+  setStatus(`${what} 못했습니다 — ${reason} 편집 내용과 목록은 그대로입니다.`, 'error');
+}
+
+el.tplForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  disarmDelete();
+  const res = Templates.createTemplate(el.tplName.value, state);
+  if (!res.ok) return templateFailed('템플릿을 저장하지', res.reason);
+  activeTemplateId = res.template.id;
+  el.tplName.value = '';
+  renderTemplateList();
+  el.tplList.querySelector('.tpl-item.active')?.scrollIntoView({ block: 'nearest' });
+  setStatus(`템플릿 "${res.template.name}" 저장 완료 (${res.template.ratio}, 전체 ${Templates.list().length}개). 사진은 담지 않았습니다.`, 'ok');
+});
+
+el.tplList.addEventListener('click', (e) => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  const id = e.target.closest('.tpl-item')?.dataset.id;
+  if (!act || !id) return;
+  const t = Templates.getTemplate(id);
+  if (!t) {
+    renderTemplateList();
+    return setStatus('그 템플릿을 찾을 수 없습니다. 다른 창에서 지웠을 수 있어 목록을 새로 그렸습니다.', 'warn');
+  }
+
+  if (act === 'delete') {
+    if (armedDeleteId !== id) {
+      disarmDelete();
+      armedDeleteId = id;
+      armedTimer = setTimeout(() => {
+        armedDeleteId = null;
+        const hadFocus = el.tplList.contains(document.activeElement);
+        renderTemplateList();
+        if (hadFocus) focusAction(id, 'delete');
+        setStatus(`5초 안에 다시 누르지 않아 "${t.name}" 삭제를 취소했습니다. 템플릿은 그대로입니다.`, 'info');
+      }, 5000);
+      renderTemplateList();
+      focusAction(id, 'delete');
+      return setStatus(`"${t.name}" 템플릿을 지우려면 5초 안에 "정말 삭제"를 한 번 더 누르세요.`, 'warn');
+    }
+    disarmDelete();
+    // 지운 뒤 초점을 둘 이웃 항목 (초점 위치에만 쓰고, 지울 대상은 id로 찾는다).
+    const ids = Templates.list().map((x) => x.id);
+    const at = ids.indexOf(id);
+    const neighbor = ids[at + 1] ?? ids[at - 1];
+    const res = Templates.deleteTemplate(id);
+    if (!res.ok) return templateFailed('템플릿을 삭제하지', res.reason);
+    if (activeTemplateId === id) activeTemplateId = null;
+    renderTemplateList();
+    if (neighbor) focusAction(neighbor, 'load');
+    else el.tplName.focus();
+    return setStatus(`템플릿 "${t.name}" 삭제 완료 (남은 템플릿 ${Templates.list().length}개). 편집 화면은 그대로입니다.`, 'ok');
+  }
+
+  disarmDelete();
+  if (act === 'load') {
+    renamingId = null;
+    applyTemplate(t);
+    activeTemplateId = id;
+    renderTemplateList();
+    focusAction(id, 'load');
+    setStatus(`템플릿 "${t.name}" 불러오기 완료 (${t.ratio}). 사진은 템플릿에 담기지 않아 지금 사진을 그대로 씁니다.`, 'ok');
+  } else if (act === 'overwrite') {
+    const res = Templates.overwriteTemplate(id, state);
+    if (!res.ok) return templateFailed('템플릿을 덮어쓰지', res.reason);
+    renderTemplateList();
+    focusAction(id, 'overwrite');
+    setStatus(`템플릿 "${t.name}" 덮어쓰기 완료. 지금 편집 내용(${res.template.ratio})으로 바꿨습니다.`, 'ok');
+  } else if (act === 'rename') {
+    renamingId = id;
+    renderTemplateList();
+    const input = el.tplList.querySelector('.tpl-rename input');
+    input?.focus();
+    input?.select();
+  } else if (act === 'rename-cancel') {
+    renamingId = null;
+    renderTemplateList();
+    focusAction(id, 'rename');
+  }
+});
+
+el.tplList.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const id = e.target.closest('.tpl-item')?.dataset.id;
+  const input = e.target.querySelector('input');
+  if (!id || !input) return;
+  const before = Templates.getTemplate(id)?.name;
+  const res = Templates.renameTemplate(id, input.value);
+  if (!res.ok) return templateFailed('템플릿 이름을 바꾸지', res.reason);
+  renamingId = null;
+  renderTemplateList();
+  focusAction(id, 'rename');
+  setStatus(`템플릿 이름을 "${before}"에서 "${res.template.name}"(으)로 바꿨습니다.`, 'ok');
+});
+
+el.tplList.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && renamingId) {
+    const id = renamingId;
+    renamingId = null;
+    renderTemplateList();
+    focusAction(id, 'rename');
+  }
+});
+
+// 다른 창(탭)에서 템플릿을 바꾸면 목록을 저장소에서 다시 읽는다.
+window.addEventListener('storage', (e) => {
+  if (e.key !== Templates.STORAGE_KEY) return;
+  disarmDelete();
+  renamingId = null;
+  const { notice } = Templates.loadTemplates();
+  renderTemplateList();
+  setStatus(notice ?? '다른 창에서 템플릿이 바뀌어 목록을 새로 읽었습니다.', notice ? 'warn' : 'info');
+});
+
 // ---------- 다운로드 ----------
 
 function timestamp() {
@@ -398,6 +645,11 @@ function init() {
   sizePreviewCanvas();
   requestRender();
   setStatus('이미지를 불러오거나 오른쪽에서 문구를 바꿔 보세요.', 'info');
+
+  // 저장된 템플릿을 읽는다. 저장값이 없거나 망가져도 멈추지 않고 알림만 띄운다.
+  const { notice } = Templates.loadTemplates();
+  renderTemplateList();
+  if (notice) setStatus(notice, 'warn');
 
   ensureFonts().then((ok) => {
     requestRender();
