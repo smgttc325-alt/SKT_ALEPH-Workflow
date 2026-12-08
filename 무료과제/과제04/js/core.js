@@ -248,7 +248,7 @@ export function classifyOutcome(transport, toReading) {
       return fail('schema_error', { http_status: status, detail: error.message });
     }
   }
-  // 계약에 없는 상태 코드: 저장 코드는 schema_error, 화면 설명은 http_status 로 따로 보여 준다 (PLAN.md 0절)
+  // 계약에 없는 상태 코드: 저장 코드는 schema_error, 화면 설명은 http_status 로 따로 보여 준다 (학생 결정, README 참고)
   return fail('schema_error', { http_status: status, detail: 'unexpected_http_status' });
 }
 

@@ -195,7 +195,7 @@ async function main() {
     out.replaceChildren(
       el('p', { class: 'summary-line', 'data-all-pass': String(all) }, verdict(all), ` 같은 날짜 3회 → 행 ${a.results[2].after}건, 다음 날짜 1회 → 행 ${a.results[3].after}건 (실행 전→후: ${rowsLine}) · 자정 경계 ${boundary.ok ? '통과' : '실패'} · 순서를 바꿔도 날짜순 ${passB ? '유지' : '실패'}`),
       el('h2', { text: '① 같은 KST 날짜 3회, 다음 날짜 1회' }),
-      el('p', { class: 'muted', text: 'CLAUDE.md 카드 4의 시각 그대로: 2026-08-24 09:00 / 18:00 / 23:59:59 KST에 세 번, 2026-08-25 00:00 KST에 한 번. 빈 상태에서 시작한다.' }),
+      el('p', { class: 'muted', text: '검사 시각: 2026-08-24 09:00 / 18:00 / 23:59:59 KST에 세 번, 2026-08-25 00:00 KST에 한 번. 빈 상태에서 시작합니다.' }),
       scenarioTable(a.results),
       el('h3', { text: '실행 뒤 합성 일별 행' }),
       finalRows(a.state),
