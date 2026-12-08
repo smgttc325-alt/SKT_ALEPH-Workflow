@@ -71,6 +71,13 @@
 
 앱 코드(`js/*.js`)에서 보는 사람 PC 시간대나 UTC 날짜를 쓰는 함수(`getDate`·`getHours`·`getMonth`·`getFullYear`·`getDay`·`toLocaleDateString`·`toLocaleString`·`toISOString()`)를 검색했다. 결과는 0건이다. `Date.now()`는 `js/store.js`의 `data/live-daily.json` 캐시 우회 쿼리(`?t=…`) 한 곳에만 있고, 기록 시각이나 날짜 키에는 쓰지 않는다. `kstDate()`를 부르는 곳은 `core.validateReading()`, `live.openMeteoToReading()`, `main.saveToday()`(저장 전 오늘 날짜 확인) 세 곳이다.
 
+## 배포 후 공개 화면 재확인
+
+- 2026-12-08, 커밋 `5fedce76fb431f08e6052f7e4adea8edc7123df9` 배포 뒤 공개 주소(https://smgttc325-alt.github.io/SKT_ALEPH-Workflow/무료과제/과제04/tools/daily-key-test.html)를 열었다. 결과는 위와 같았다: 전체 PASS, 행 수 0→1·1→1·1→1·1→2, 역순 0→1·1→2, 자정 경계 5개 모두 PASS.
+- 다른 출처로 보낸 요청은 0건이었다.
+- 커밋된 41개 파일을 공개 주소에서 내려받아 커밋과 바이트 단위로 비교했다. 차이는 0건이었다.
+- 공개 화면 ② 일별 기록 영역에 이 검사 페이지 링크("날짜 키 검사 · 합성 시계")가 있다.
+
 ## 한계
 
 - 검사한 브라우저의 시간대가 Asia/Seoul이다. 다른 시간대 브라우저에서는 실행해 보지 않았다. 대신 날짜 키가 `Intl.DateTimeFormat`에 `timeZone: 'Asia/Seoul'`을 명시해 만들어진다는 점, 위 날짜 함수 점검, UTC+9 직접 계산과의 대조로 보완했다.
