@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "app": "날씨 패킷",
+  "signal_id": "open-meteo.seoul-city-hall.temperature_2m",
+  "record_timezone": "Asia/Seoul",
+  "daily_readings": []
+}

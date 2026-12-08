@@ -1,0 +1,125 @@
+:root {
+  --bg: #f5f6f8;
+  --panel: #ffffff;
+  --text: #1d2330;
+  --muted: #5d6677;
+  --line: #dde1e8;
+  --accent: #2459c7;
+  --fresh: #17803d;
+  --fresh-bg: #e5f5ea;
+  --stale: #a14b00;
+  --stale-bg: #fff1e0;
+  --danger: #b3261e;
+  --synthetic: #6b3fb5;
+  --synthetic-bg: #f0eafb;
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0 auto;
+  max-width: 980px;
+  padding: 24px 16px 48px;
+  line-height: 1.55;
+}
+
+h1 { margin: 0 0 4px; font-size: 1.8rem; }
+h2 { margin: 0; font-size: 1.15rem; }
+h4 { margin: 0 0 6px; }
+code { font-family: Consolas, "D2Coding", monospace; font-size: 0.86em; background: #eef1f6; padding: 1px 5px; border-radius: 4px; }
+code.wrap { word-break: break-all; }
+a { color: var(--accent); }
+
+.site-head p { margin: 0; color: var(--muted); }
+.site-foot { margin-top: 24px; color: var(--muted); font-size: 0.9rem; }
+
+.status-msg {
+  min-height: 1.6em;
+  margin: 14px 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--accent);
+  background: #eaf0fc;
+  border-radius: 4px;
+}
+.status-msg:empty { visibility: hidden; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+.panel-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
+.panel-local { border-style: dashed; border-color: var(--accent); }
+
+.tag { font-size: 0.8rem; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+.tag-real { background: #e7eefc; color: var(--accent); }
+.tag-synthetic { background: var(--synthetic-bg); color: var(--synthetic); }
+
+.muted { color: var(--muted); font-size: 0.92rem; }
+.empty-note { color: var(--muted); }
+
+.now-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.now-value { display: flex; align-items: baseline; gap: 6px; }
+.now-value .num { font-size: 3.2rem; font-weight: 700; line-height: 1; }
+.now-value .unit { font-size: 1.4rem; color: var(--muted); }
+.now-value.is-stale .num { color: var(--stale); }
+.now-value.empty { font-size: 1.2rem; color: var(--muted); }
+.now-side { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+.badge { font-weight: 700; font-size: 0.9rem; padding: 4px 10px; border-radius: 6px; }
+.badge-fresh { background: var(--fresh-bg); color: var(--fresh); }
+.badge-stale { background: var(--stale-bg); color: var(--stale); }
+.badge-wait { background: #eef1f6; color: var(--muted); }
+
+.btn {
+  font: inherit;
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-small { padding: 1px 8px; font-size: 0.8rem; background: #fff; color: var(--accent); }
+.btn-danger { background: var(--danger); border-color: var(--danger); }
+
+.failure {
+  margin: 14px 0 4px;
+  padding: 12px 14px;
+  border: 1px solid #f0c9a0;
+  background: var(--stale-bg);
+  border-radius: 8px;
+}
+.failure strong { font-size: 1.05rem; color: var(--stale); }
+.failure p { margin: 4px 0; }
+.stale-note { font-weight: 600; color: var(--stale); }
+
+.facts { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; margin: 16px 0 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+
+table.daily { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+table.daily th, table.daily td { border-bottom: 1px solid var(--line); padding: 7px 6px; text-align: left; vertical-align: top; }
+table.daily th { color: var(--muted); font-weight: 600; }
+.num-cell { font-weight: 700; white-space: nowrap; }
+table.daily td:first-child, table.daily th:first-child { white-space: nowrap; }
+table.daily td:last-child { min-width: 10em; }
+
+.receipts { margin-top: 12px; }
+.receipts summary { cursor: pointer; color: var(--accent); }
+.receipt { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.receipt dl { display: grid; grid-template-columns: 140px 1fr; gap: 4px 10px; margin: 0; }
+.receipt dt { color: var(--muted); }
+.receipt dd { margin: 0; }
+
+@media (max-width: 640px) {
+  .facts, .receipt dl { grid-template-columns: 1fr; }
+  .now-value .num { font-size: 2.6rem; }
+  table.daily { font-size: 0.85rem; }
+}

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>날씨 패킷</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="site-head">
+    <h1>날씨 패킷</h1>
+    <p>서울시청 좌표의 현재 기온을 날마다 기록합니다. 데이터가 늦거나 실패하면 마지막 정상값과 실패 이유를 그대로 보여 줍니다.</p>
+  </header>
+
+  <p id="status-msg" class="status-msg" role="status" aria-live="polite"></p>
+
+  <main>
+    <section class="panel" aria-labelledby="now-title">
+      <div class="panel-head">
+        <h2 id="now-title">지금 값</h2>
+        <span class="tag tag-real">실제 데이터 · 화면을 열 때 조회</span>
+      </div>
+      <div id="now-body"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="daily-title">
+      <div class="panel-head">
+        <h2 id="daily-title">일별 기록</h2>
+        <span class="tag tag-real">실제 데이터 · 보존됨</span>
+      </div>
+      <p class="muted">서로 다른 날짜(Asia/Seoul)에 실제로 조회해 저장한 기록입니다. 화면을 열거나 다시 조회해도 이 기록은 바뀌지 않습니다.</p>
+      <div id="daily-body"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="replay-title">
+      <div class="panel-head">
+        <h2 id="replay-title">합성 재생</h2>
+        <span class="tag tag-synthetic">합성 시험 데이터 · 실제 기록 아님</span>
+      </div>
+      <div id="replay-body">
+        <p class="muted">공개 합성 fixture로 실패 다섯 가지와 회복을 재생하는 영역입니다. 준비 중입니다.</p>
+      </div>
+    </section>
+
+    <section id="local-panel" class="panel panel-local" hidden></section>
+  </main>
+
+  <footer class="site-foot">
+    <p>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) · 시각은 모두 Asia/Seoul (KST, UTC+09:00) 기준입니다.</p>
+  </footer>
+</body>
+</html>
