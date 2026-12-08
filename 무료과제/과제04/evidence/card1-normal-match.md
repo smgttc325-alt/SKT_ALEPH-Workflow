@@ -31,6 +31,13 @@
 
 호출 주소: `https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m&timezone=Asia%2FSeoul`
 
+## 배포 후 공개 화면 재확인
+
+- 2026-12-08, 커밋 `e77b5541473158e4eb9c87d3273eb2edc6b69592` 배포 후 공개 화면(https://smgttc325-alt.github.io/SKT_ALEPH-Workflow/무료과제/과제04/)을 열었다.
+- "실제 기록 1건". 표에는 `2026-12-08` / `7.4 °C` / `2026-12-08 16:30 KST 2026-12-08T16:30:00+09:00` / `2026-12-08 16:36:25 KST 2026-12-08T16:36:25+09:00` / `비교할 기록 없음 (첫 기록)`이 보였다.
+- 공개 화면이 읽은 `data/live-daily.json`의 `source_url`·`source_time`·`normalized_value`·`unit`과 "기록별 원천 값" 네 칸이 글자 그대로 같았다 (자동 비교 `true`).
+- 로컬 전용 저장 영역은 공개 화면에 나타나지 않았다.
+
 ## 옮기는 규칙 (`js/live.js` `openMeteoToReading()`)
 
 - 값과 단위는 응답 숫자·문자열을 그대로 옮긴다 (반올림이나 변환 없음).
