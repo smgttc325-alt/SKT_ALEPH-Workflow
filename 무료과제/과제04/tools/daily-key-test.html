@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>날씨 패킷 · 날짜 키 검사 (합성 시계)</title>
+  <link rel="stylesheet" href="../style.css">
+  <script type="module" src="daily-key-test.js"></script>
+</head>
+<body>
+  <header class="site-head">
+    <h1>날짜 키 검사 (합성 시계)</h1>
+    <p>카드 4: 기준 시간대(Asia/Seoul)의 같은 날짜에 여러 번 성공해도 일별 기록은 한 건이고, 다음 날짜에 성공하면 새 기록이 생기는지 확인합니다. <a href="../">날씨 패킷으로 돌아가기</a></p>
+  </header>
+
+  <p id="status-msg" class="status-msg" role="status" aria-live="polite"></p>
+
+  <main>
+    <section class="panel" aria-labelledby="how-title">
+      <div class="panel-head">
+        <h2 id="how-title">검사 방법</h2>
+        <span class="tag tag-synthetic">합성 시계 · 실제 기록 아님</span>
+      </div>
+      <ul>
+        <li>실제 저장과 같은 경로를 시계만 바꿔 실행합니다: <code>live.fetchTransport()</code> → <code>core.classifyOutcome()</code> + <code>live.openMeteoToReading()</code> → <code>core.applyOutcome()</code>.</li>
+        <li>응답 본문은 Open-Meteo 응답과 같은 모양의 <b>합성 값</b>입니다. 실제 네트워크를 부르지 않고, <code>data/live-daily.json</code>이나 브라우저 저장소에 쓰지 않습니다. 결과는 이 페이지 메모리에만 있습니다.</li>
+        <li>고유키는 <code>signal_id + record_date</code>, <code>record_id</code>는 <code>&lt;signal_id&gt;-&lt;record_date&gt;</code>입니다. 같은 키는 같은 행을 갱신하고(<code>record_id</code>·<code>first_fetched_at</code> 유지, 값·<code>last_fetched_at</code> 갱신), 다음 날짜는 새 행을 만들며, 행은 날짜순으로 둡니다.</li>
+        <li>이 브라우저의 시간대: <code id="viewer-tz">-</code> (날짜 키 계산에는 쓰지 않습니다)</li>
+      </ul>
+      <button type="button" id="rerun" class="btn">다시 실행</button>
+    </section>
+
+    <section class="panel" aria-label="검사 결과">
+      <div id="result"></div>
+    </section>
+  </main>
+</body>
+</html>

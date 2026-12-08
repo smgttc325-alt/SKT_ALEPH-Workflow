@@ -29,3 +29,4 @@
 | `assets/t04-public/` | ALEPH T04 공개 합성 테스트 패키지 (받은 그대로, 고치지 않음) |
 | `tools/dev_server.py` | 로컬 확인용 서버 (`py tools/dev_server.py 5504`, 저장 기능은 로컬에서만) |
 | `tools/verify_package.py` | 공개 패키지 해시 대조 (`py tools/verify_package.py`) |
+| `tools/daily-key-test.html` | 날짜 키 검사: 합성 시계로 같은 KST 날짜 3회·다음 날짜 1회·자정 경계 (브라우저에서 열면 실행) |
