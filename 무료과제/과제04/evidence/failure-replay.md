@@ -92,7 +92,14 @@ reset 직후 D1-A·D1-B 없이 T04-TIMEOUT만 재생했다. 상태는 `stale / t
 
 C20·C21(같은 날짜는 한 행, 다음 날짜는 새 행)도 D1-B·D2에서 보인다. 다만 이 두 기준은 카드 4에서 합성 시계로 따로 검사한다 (`daily-key.md`).
 
+## 배포 후 공개 화면 재확인
+
+- 2026-12-08, 커밋 `22b15c597f5c5bd0208ca96f8b7cdf7567b74442` 배포 뒤 공개 주소(https://smgttc325-alt.github.io/SKT_ALEPH-Workflow/무료과제/과제04/)에서 확인했다.
+- 배포 파일: 커밋된 38개 파일을 공개 주소에서 내려받아 커밋과 바이트 단위로 비교했다. 모두 HTTP 200이었고 차이는 0건이었다. 공개 주소에서 받은 `assets/t04-public/`도 `tools/verify_package.py`로 대조해 17개 파일과 fixture 9개가 모두 일치했다.
+- 공개 화면에서 재생 순서 3개를 다시 돌렸다. 정상·일별 저장은 3/3 PASS, 각 실패는 15/15 PASS(TIMEOUT·AUTH-401·RATE-429·OFFLINE·SCHEMA-BREAK 모두 PASS), 오류 뒤 회복은 TIMEOUT 직후 `105 pt · 오래된 값 (stale) · timeout · 다시 시도` → 다시 시도 → `120 pt · 최신 (fresh)`, 합성 행 2건, 4/4 PASS였다.
+- 재생 전후 모두 ② 실제 일별 기록은 1건, ① 지금 값은 `7.4 °C · 최신 (fresh)`이었다. 로컬 전용 저장 영역은 숨겨져 있었다. 다른 출처로 보낸 요청은 Open-Meteo 실제 조회 1건뿐이었다.
+
 ## 한계
 
-- 이 기록은 로컬 화면에서 얻은 결과다. 배포 후 공개 화면에서 다시 확인한 결과는 아래에 덧붙인다.
+- 위 결과는 로컬 화면과 공개 화면에서 각각 재생한 결과다.
 - 합성 재생은 fixture가 정해 둔 응답만 흉내 낸다. 실제 Open-Meteo가 401·429를 돌려준 적은 없고, 이 기록은 그런 실제 응답의 증거가 아니다. ① 지금 값 영역은 같은 `classifyOutcome()`·`describeFailure()`·`failureBox()`를 쓴다.
