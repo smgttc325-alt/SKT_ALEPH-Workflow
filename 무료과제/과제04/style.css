@@ -123,3 +123,33 @@ table.daily td:last-child { min-width: 10em; }
   .now-value .num { font-size: 2.6rem; }
   table.daily { font-size: 0.85rem; }
 }
+
+/* ③ 합성 재생 */
+.btn-ghost { background: #fff; color: var(--accent); }
+.btn-fixture { font-size: 0.85rem; padding: 4px 10px; }
+.replay-controls { display: grid; gap: 8px; margin: 12px 0 14px; }
+.control-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.control-label { min-width: 7.5em; color: var(--muted); font-size: 0.9rem; }
+.synthetic-card { border: 1px solid #d9cdf2; border-left: 4px solid var(--synthetic); border-radius: 8px; padding: 14px 16px; background: #fcfbff; }
+.state-fields { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; font-size: 0.92rem; }
+.retry-wrap { display: inline-flex; flex-direction: column; gap: 2px; }
+.sub-head { margin: 16px 0 6px; }
+.pkg-line { margin-top: 4px; }
+.table-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-top: 16px; }
+.table-head .sub-head { margin: 0; }
+.state-table-wrap { overflow-x: auto; }
+table.state-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 6px; }
+table.state-table th, table.state-table td { border-bottom: 1px solid var(--line); padding: 6px 5px; text-align: left; vertical-align: top; }
+table.state-table th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+table.state-table td .actual { display: block; font-weight: 600; }
+table.state-table td .exp { display: block; color: var(--muted); font-size: 0.8rem; }
+table.state-table td .exp-bad, .extra .exp-bad { color: var(--danger); font-weight: 600; }
+table.state-table td.cell-bad { background: #fdecea; }
+table.state-table .row-reset td { background: #f4f5f8; color: var(--muted); }
+table.state-table .extra { min-width: 13em; }
+.verdict { font-weight: 700; padding: 2px 8px; border-radius: 5px; }
+.verdict.pass { background: var(--fresh-bg); color: var(--fresh); }
+.verdict.fail { background: #fdecea; color: var(--danger); }
+.seq-notes { margin: 0; padding-left: 1.2em; font-size: 0.85rem; }
+.seq-notes li { margin: 1px 0; }
+.table-scroll { overflow-x: auto; }

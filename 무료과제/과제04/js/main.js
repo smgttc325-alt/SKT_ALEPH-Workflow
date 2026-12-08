@@ -17,6 +17,8 @@ import {
 import { LIVE_SOURCE, fetchTransport, openMeteoToReading } from './live.js';
 import { loadStoreFile, toStoreFile, isLocalSaveAvailable, putFile } from './store.js';
 import { describeFailure } from './messages.js';
+import { el, announce, timeCell, badge, valueHead, failureBox, retryReadyAt, deltaText } from './ui.js';
+import { mountReplay } from './replay-panel.js';
 
 const params = new URLSearchParams(location.search);
 const SAVE_TEST = params.has('savetest');
@@ -37,26 +39,6 @@ const app = {
 };
 
 const $ = (id) => document.getElementById(id);
-
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value === null || value === undefined || value === false) continue;
-    if (key === 'class') node.className = value;
-    else if (key === 'text') node.textContent = value;
-    else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
-    else node.setAttribute(key, value === true ? '' : value);
-  }
-  for (const child of children.flat(Infinity)) {
-    if (child === null || child === undefined || child === false) continue;
-    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
-  }
-  return node;
-}
-
-function announce(text) {
-  $('status-msg').textContent = text;
-}
 
 // ── 마지막 정상값 (보는 사람 브라우저) ─────────────────────────────
 
@@ -110,25 +92,12 @@ async function runLive() {
 
 // ── ① 지금 값 ────────────────────────────────────────────────
 
-function timeCell(iso, { seconds = false } = {}) {
-  if (iso === null) return el('span', { class: 'muted', text: '출처 시각 없음 (응답에 시각이 없었습니다)' });
-  return el('span', {}, formatKst(iso, { seconds }), ' ', el('code', { text: iso }));
-}
-
-function badge(status, busy) {
-  if (busy) return el('span', { class: 'badge badge-wait', text: '조회 중' });
-  if (!status) return el('span', { class: 'badge badge-wait', text: '아직 조회 전' });
-  if (status.freshness === 'fresh') return el('span', { class: 'badge badge-fresh', text: '최신 (fresh)' });
-  return el('span', { class: 'badge badge-stale', text: `오래된 값 (stale) · ${status.error_code}` });
-}
-
 function retryButton() {
-  const run = app.live.last_run;
   let disabled = app.liveBusy;
   let label = app.live.status && app.live.status.freshness === 'stale' ? '다시 시도' : '다시 조회';
-  if (run && run.error_code === 'rate_limit' && run.retry_after_seconds && run.attempted_at) {
-    const readyAt = toDate(run.attempted_at).getTime() + run.retry_after_seconds * 1000;
-    const left = Math.ceil((readyAt - clock.now().getTime()) / 1000);
+  const readyAt = retryReadyAt(app.live.last_run);
+  if (readyAt) {
+    const left = Math.ceil((readyAt.getTime() - clock.now().getTime()) / 1000);
     if (left > 0) {
       disabled = true;
       label = `다시 시도 (${left}초 뒤 가능)`;
@@ -142,37 +111,13 @@ function renderNow() {
   box.replaceChildren();
   const { current_reading: reading, status, last_run: run } = app.live;
 
-  const head = el('div', { class: 'now-head' });
-  if (reading) {
-    head.append(
-      el('div', { class: `now-value${status && status.freshness === 'stale' ? ' is-stale' : ''}` },
-        el('span', { class: 'num', text: String(reading.normalized_value) }),
-        el('span', { class: 'unit', text: reading.unit }),
-      ),
-    );
-  } else {
-    head.append(el('div', { class: 'now-value empty', text: app.liveBusy ? '조회 중…' : '아직 받은 값이 없습니다' }));
-  }
-  head.append(el('div', { class: 'now-side' }, badge(status, app.liveBusy), retryButton()));
-  box.append(head);
+  box.append(el('div', { class: 'now-head' },
+    valueHead(reading, status, app.liveBusy ? '조회 중…' : '아직 받은 값이 없습니다'),
+    el('div', { class: 'now-side' }, badge(status, app.liveBusy), retryButton()),
+  ));
 
   if (status && status.freshness === 'stale' && run) {
-    const f = describeFailure(run, { deadline_ms: LIVE_SOURCE.deadline_ms });
-    box.append(
-      el('div', { class: 'failure', role: 'alert' },
-        el('strong', { text: f.title }),
-        el('p', { text: f.desc }),
-        el('p', {}, el('b', { text: '할 일: ' }), f.action),
-        el('p', { class: 'muted' },
-          `실패 코드 ${run.error_code}`,
-          run.http_status ? ` · HTTP ${run.http_status}` : '',
-          run.attempted_at ? ` · 시도 ${formatKst(run.attempted_at, { seconds: true })}` : '',
-        ),
-        reading
-          ? el('p', { class: 'stale-note' }, `위 값은 오래된 값입니다 · 마지막 정상 조회 ${formatKst(reading.fetched_at, { seconds: true })}`)
-          : el('p', { class: 'stale-note', text: '아직 받은 정상값이 없어 보여 줄 값이 없습니다.' }),
-      ),
-    );
+    box.append(failureBox(run, reading, { deadline_ms: LIVE_SOURCE.deadline_ms }));
   } else if (!status && reading) {
     box.append(el('p', { class: 'muted', text: `조회 전이라 이전에 받은 값을 보여 줍니다 · 마지막 정상 조회 ${formatKst(reading.fetched_at, { seconds: true })}` }));
   }
@@ -189,18 +134,6 @@ function renderNow() {
 }
 
 // ── ② 일별 기록 ──────────────────────────────────────────────
-
-function shortDate(date) {
-  return `${date.slice(5, 7)}/${date.slice(8, 10)}`;
-}
-
-export function deltaText(cmp) {
-  if (cmp.state === 'insufficient') return '비교할 기록 없음 (첫 기록)';
-  if (cmp.state === 'unit_mismatch') return `단위가 달라 비교하지 않음 (직전 기록 ${shortDate(cmp.previous_date)})`;
-  const sign = cmp.signed > 0 ? '+' : cmp.signed < 0 ? '-' : '';
-  const word = cmp.direction === 'increase' ? '증가' : cmp.direction === 'decrease' ? '감소' : '변화 없음';
-  return `직전 기록(${shortDate(cmp.previous_date)}) 대비 ${sign}${cmp.magnitude.toFixed(cmp.decimals)} ${cmp.unit} (${word})`;
-}
 
 function copyButton(value) {
   return el('button', {
@@ -251,7 +184,7 @@ function renderDaily() {
     ));
   }
   table.append(tbody);
-  box.append(table);
+  box.append(el('div', { class: 'table-scroll' }, table));
 
   const receipts = el('details', { class: 'receipts' }, el('summary', { text: '기록별 원천 값 (출처 URL · 관측 시각 · 정규화 값 · 단위)' }));
   for (const r of rows) {
@@ -350,6 +283,7 @@ async function loadStore() {
 }
 
 async function start() {
+  mountReplay($('replay-body'));
   await loadStore();
   const latestRow = app.store.daily_readings[app.store.daily_readings.length - 1];
   app.live.current_reading = newerReading(readLastGood(), latestRow ? latestRow.reading : null);
