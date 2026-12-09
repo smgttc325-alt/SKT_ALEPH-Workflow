@@ -23,6 +23,26 @@
         "record_timezone": "Asia/Seoul",
         "record_date": "2026-12-08"
       }
+    },
+    {
+      "record_id": "open-meteo.seoul-city-hall.temperature_2m-2026-12-09",
+      "signal_id": "open-meteo.seoul-city-hall.temperature_2m",
+      "record_date": "2026-12-09",
+      "normalized_value": 5,
+      "unit": "°C",
+      "first_fetched_at": "2026-12-09T16:10:00+09:00",
+      "last_fetched_at": "2026-12-09T16:10:00+09:00",
+      "reading": {
+        "signal_id": "open-meteo.seoul-city-hall.temperature_2m",
+        "normalized_value": 5,
+        "unit": "°C",
+        "source_name": "Open-Meteo",
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m&timezone=Asia%2FSeoul",
+        "source_time": "2026-12-09T16:00:00+09:00",
+        "fetched_at": "2026-12-09T16:10:00+09:00",
+        "record_timezone": "Asia/Seoul",
+        "record_date": "2026-12-09"
+      }
     }
   ]
 }
