@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "app": "날씨 패킷",
+  "signal_id": "t05-check.synthetic-temperature",
+  "record_timezone": "Asia/Seoul",
+  "daily_readings": [
+    {"record_id": "t05-check.synthetic-temperature-2026-12-08", "signal_id": "t05-check.synthetic-temperature", "record_date": "2026-12-08", "normalized_value": 7.4, "unit": "°C", "first_fetched_at": "2026-12-08T09:00:00+09:00", "last_fetched_at": "2026-12-08T09:00:00+09:00", "reading": {"signal_id": "t05-check.synthetic-temperature", "normalized_value": 7.4, "unit": "°C", "source_name": "합성 시험 데이터 (T05 검사)", "source_url": "https://fixtures.invalid/t05/summary", "source_time": "2026-12-08T09:00:00+09:00", "fetched_at": "2026-12-08T09:00:00+09:00", "record_timezone": "Asia/Seoul", "record_date": "2026-12-08"}},
+    {"record_id": "t05-check.synthetic-temperature-2026-12-09", "signal_id": "t05-check.synthetic-temperature", "record_date": "2026-12-09", "normalized_value": 5, "unit": "°C", "first_fetched_at": "2026-12-09T09:00:00+09:00", "last_fetched_at": "2026-12-09T09:00:00+09:00", "reading": {"signal_id": "t05-check.synthetic-temperature", "normalized_value": 5, "unit": "°C", "source_name": "합성 시험 데이터 (T05 검사)", "source_url": "https://fixtures.invalid/t05/summary", "source_time": "2026-12-09T09:00:00+09:00", "fetched_at": "2026-12-09T09:00:00+09:00", "record_timezone": "Asia/Seoul", "record_date": "2026-12-09"}}
+  ]
+}

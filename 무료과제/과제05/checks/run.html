@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>과제 05 고정 검사 10개</title>
+  <style>
+    body { font-family: system-ui, "Malgun Gothic", sans-serif; margin: 24px; color: #1c1c1c; }
+    h1 { font-size: 20px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+    th, td { border: 1px solid #c9c9c9; padding: 6px 8px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f1f1f1; }
+    .pass { color: #0b6b2b; font-weight: 700; }
+    .fail { color: #b00020; font-weight: 700; }
+    .muted { color: #5a5a5a; font-size: 13px; }
+    #frames iframe { width: 900px; height: 600px; border: 1px solid #c9c9c9; }
+    #frames { height: 0; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <h1>과제 05 고정 검사 10개</h1>
+  <p class="muted">검사마다 <code>../app/index.html?records=…</code> 를 열고, 화면의 기록 요약 영역(<code>id="summary"</code>)에 보이는 글자를 기대값과 비교합니다. 합성 시험 데이터만 씁니다.</p>
+  <p id="state" role="status" aria-live="polite">검사 목록을 읽는 중입니다.</p>
+  <table>
+    <thead><tr><th>ID</th><th>입력</th><th>기대</th><th>결과</th><th>화면에서 본 값</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div id="frames" aria-hidden="true"></div>
+  <script type="module" src="run.js"></script>
+</body>
+</html>
