@@ -47,6 +47,7 @@ const clock = { now: () => new Date() };
 const app = {
   store: emptyState(), // 실제 일별 기록 (파일에서 읽음)
   storeError: null,
+  storeErrorKind: null, // 'format' = 기록 파일 형식 오류, 'read' = 파일을 받지 못함
   live: emptyState(), // 지금 값: current_reading = 마지막 정상값, status = 이번 조회 결과
   liveBusy: false,
   canSave: false,
@@ -236,21 +237,15 @@ function markSynthetic() {
 function renderSummary() {
   const box = $('summary-body');
   box.replaceChildren();
-  const rows = app.storeError ? null : app.store.daily_readings;
-  if (rows && rows.length === 0) {
-    box.append(el('p', { class: 'empty-note', text: '요약할 기록이 없습니다.' }));
+  const note = (text) => box.append(el('p', { class: 'empty-note', text }));
+  if (app.storeError) {
+    note(app.storeErrorKind === 'format' ? '기록 형식 오류로 요약할 수 없습니다.' : '기록을 읽지 못해 요약할 수 없습니다.');
     return;
   }
-  const summary = rows ? summarize(rows) : { state: 'pending', lines: [] };
-  if (summary.state === 'mixed_units') {
-    box.append(el('p', { class: 'empty-note', text: '단위가 섞여 있어 요약할 수 없습니다.' }));
-    return;
-  }
-  if (summary.state === 'ok') {
-    box.append(el('ul', { class: 'summary-lines' }, summary.lines.map((line) => el('li', { text: line }))));
-    return;
-  }
-  box.append(el('p', { class: 'empty-note', text: '이 기록의 요약은 아직 보여 주지 않습니다.' }));
+  const summary = summarize(app.store.daily_readings);
+  if (summary.state === 'empty') note('요약할 기록이 없습니다.');
+  else if (summary.state === 'mixed_units') note('단위가 섞여 있어 요약할 수 없습니다.');
+  else box.append(el('ul', { class: 'summary-lines' }, summary.lines.map((line) => el('li', { text: line }))));
 }
 
 // ── 로컬 전용: 실제 기록 저장 ─────────────────────────────────
@@ -325,9 +320,11 @@ async function loadStore() {
     const { file } = await loadStoreFile(LOAD_PATH);
     app.store = { ...emptyState(), daily_readings: file.daily_readings };
     app.storeError = null;
+    app.storeErrorKind = null;
   } catch (error) {
     app.store = emptyState();
     app.storeError = error.message;
+    app.storeErrorKind = error instanceof TypeError ? 'format' : 'read';
   }
   renderDaily();
   renderSummary();

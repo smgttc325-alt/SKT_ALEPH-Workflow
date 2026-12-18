@@ -32,11 +32,10 @@ function largestChange(rows, decimals) {
 }
 
 // 기록 전체 → { state, lines }.
-// state: 'ok' = lines 를 그대로 보여 준다, 'mixed_units' = 단위가 섞여 계산하지 않는다,
-// 'pending' = 아직 요약하지 않는 경우.
+// state: 'ok' = lines 를 그대로 보여 준다, 'empty' = 기록 0건, 'mixed_units' = 단위가 섞여 계산하지 않는다.
 export function summarize(inputRows) {
   const rows = [...inputRows].sort((a, b) => a.record_date.localeCompare(b.record_date));
-  if (rows.length === 0) return { state: 'pending', lines: [] };
+  if (rows.length === 0) return { state: 'empty', lines: [] };
 
   const unit = rows[0].unit;
   if (rows.some((r) => r.unit !== unit)) return { state: 'mixed_units', lines: [] };
