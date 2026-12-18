@@ -51,10 +51,10 @@ export function summarize(inputRows) {
   }
   const value = (x) => `${fixed(x, decimals)} ${unit}`;
   const change = largestChange(rows, decimals);
-  if (change && change.signed === 0) return { state: 'pending', lines: [] };
-  const changeLine = change
-    ? `가장 큰 변화 ${change.signed > 0 ? '+' : '-'}${value(Math.abs(change.signed))} (${shortDate(change.from)} → ${shortDate(change.to)})`
-    : '가장 큰 변화: 비교할 기록 없음';
+  let changeLine;
+  if (!change) changeLine = '가장 큰 변화: 비교할 기록 없음';
+  else if (change.signed === 0) changeLine = `가장 큰 변화 ${value(0)} (변화 없음)`;
+  else changeLine = `가장 큰 변화 ${change.signed > 0 ? '+' : '-'}${value(Math.abs(change.signed))} (${shortDate(change.from)} → ${shortDate(change.to)})`;
   return {
     state: 'ok',
     lines: [
