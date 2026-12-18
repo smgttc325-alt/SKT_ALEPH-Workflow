@@ -19,6 +19,7 @@ import { loadStoreFile, toStoreFile, isLocalSaveAvailable, putFile } from './sto
 import { describeFailure } from './messages.js';
 import { el, announce, timeCell, badge, valueHead, failureBox, retryReadyAt, deltaText } from './ui.js';
 import { mountReplay } from './replay-panel.js';
+import { summarize } from './summary.js';
 
 const params = new URLSearchParams(location.search);
 const SAVE_TEST = params.has('savetest');
@@ -238,6 +239,11 @@ function renderSummary() {
   const rows = app.storeError ? null : app.store.daily_readings;
   if (rows && rows.length === 0) {
     box.append(el('p', { class: 'empty-note', text: '요약할 기록이 없습니다.' }));
+    return;
+  }
+  const summary = rows ? summarize(rows) : { state: 'pending', lines: [] };
+  if (summary.state === 'ok') {
+    box.append(el('ul', { class: 'summary-lines' }, summary.lines.map((line) => el('li', { text: line }))));
     return;
   }
   box.append(el('p', { class: 'empty-note', text: '이 기록의 요약은 아직 보여 주지 않습니다.' }));
