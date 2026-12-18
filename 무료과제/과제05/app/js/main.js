@@ -242,6 +242,10 @@ function renderSummary() {
     return;
   }
   const summary = rows ? summarize(rows) : { state: 'pending', lines: [] };
+  if (summary.state === 'mixed_units') {
+    box.append(el('p', { class: 'empty-note', text: '단위가 섞여 있어 요약할 수 없습니다.' }));
+    return;
+  }
   if (summary.state === 'ok') {
     box.append(el('ul', { class: 'summary-lines' }, summary.lines.map((line) => el('li', { text: line }))));
     return;

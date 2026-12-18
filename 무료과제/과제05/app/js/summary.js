@@ -32,13 +32,14 @@ function largestChange(rows, decimals) {
 }
 
 // 기록 전체 → { state, lines }.
-// state: 'ok' = lines 를 그대로 보여 준다, 'pending' = 아직 요약하지 않는 경우.
+// state: 'ok' = lines 를 그대로 보여 준다, 'mixed_units' = 단위가 섞여 계산하지 않는다,
+// 'pending' = 아직 요약하지 않는 경우.
 export function summarize(inputRows) {
   const rows = [...inputRows].sort((a, b) => a.record_date.localeCompare(b.record_date));
   if (rows.length === 0) return { state: 'pending', lines: [] };
 
   const unit = rows[0].unit;
-  if (rows.some((r) => r.unit !== unit)) return { state: 'pending', lines: [] };
+  if (rows.some((r) => r.unit !== unit)) return { state: 'mixed_units', lines: [] };
   const decimals = Math.max(1, ...rows.map((r) => fractionDigits(r.normalized_value)));
   // 같은 값이 여러 날이면 가장 이른 날짜가 남는다 (날짜순이라 먼저 나온 것을 유지).
   let highest = rows[0];
