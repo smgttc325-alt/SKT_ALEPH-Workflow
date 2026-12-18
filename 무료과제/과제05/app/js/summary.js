@@ -8,20 +8,37 @@ function fractionDigits(n) {
 }
 
 // 부동소수 오차(예: 6.199999…)를 걷어 낸 뒤 자릿수에 맞춰 반올림한 글자를 돌려준다.
-function fixed(x, decimals) {
+function roundTo(x, decimals) {
   const f = 10 ** decimals;
   const scaled = Number((Math.abs(x) * f).toPrecision(12));
   const r = (Math.sign(x) * Math.round(scaled)) / f;
-  return (Object.is(r, -0) ? 0 : r).toFixed(decimals);
+  return Object.is(r, -0) ? 0 : r;
+}
+
+function fixed(x, decimals) {
+  return roundTo(x, decimals).toFixed(decimals);
+}
+
+// 직전 기록 대비 변화 중 절댓값이 가장 큰 것. 절댓값이 같으면 먼저 나온 것. 기록이 1건이면 null.
+function largestChange(rows, decimals) {
+  let best = null;
+  for (let i = 1; i < rows.length; i += 1) {
+    const signed = roundTo(rows[i].normalized_value - rows[i - 1].normalized_value, decimals);
+    if (!best || Math.abs(signed) > Math.abs(best.signed)) {
+      best = { signed, from: rows[i - 1].record_date, to: rows[i].record_date };
+    }
+  }
+  return best;
 }
 
 // 기록 전체 → { state, lines }.
 // state: 'ok' = lines 를 그대로 보여 준다, 'pending' = 아직 요약하지 않는 경우.
 export function summarize(inputRows) {
   const rows = [...inputRows].sort((a, b) => a.record_date.localeCompare(b.record_date));
-  if (rows.length !== 1) return { state: 'pending', lines: [] };
+  if (rows.length === 0) return { state: 'pending', lines: [] };
 
   const unit = rows[0].unit;
+  if (rows.some((r) => r.unit !== unit)) return { state: 'pending', lines: [] };
   const decimals = Math.max(1, ...rows.map((r) => fractionDigits(r.normalized_value)));
   // 같은 값이 여러 날이면 가장 이른 날짜가 남는다 (날짜순이라 먼저 나온 것을 유지).
   let highest = rows[0];
@@ -33,6 +50,11 @@ export function summarize(inputRows) {
     sum += r.normalized_value;
   }
   const value = (x) => `${fixed(x, decimals)} ${unit}`;
+  const change = largestChange(rows, decimals);
+  if (change && change.signed === 0) return { state: 'pending', lines: [] };
+  const changeLine = change
+    ? `가장 큰 변화 ${change.signed > 0 ? '+' : '-'}${value(Math.abs(change.signed))} (${shortDate(change.from)} → ${shortDate(change.to)})`
+    : '가장 큰 변화: 비교할 기록 없음';
   return {
     state: 'ok',
     lines: [
@@ -40,7 +62,7 @@ export function summarize(inputRows) {
       `최고 ${value(highest.normalized_value)} (${shortDate(highest.record_date)})`,
       `최저 ${value(lowest.normalized_value)} (${shortDate(lowest.record_date)})`,
       `평균 ${value(sum / rows.length)}`,
-      '가장 큰 변화: 비교할 기록 없음',
+      changeLine,
     ],
   };
 }
