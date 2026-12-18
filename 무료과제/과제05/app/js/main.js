@@ -1,5 +1,5 @@
 // 날씨 패킷: 화면.
-// ① 지금 값 (실제 조회) ② 일별 기록 (실제 · 보존) ③ 합성 재생 (카드 3)
+// ① 지금 값 (실제 조회) ② 일별 기록 (실제 · 보존) ③ 기록 요약 ④ 합성 재생 (카드 3)
 // 화면은 상태를 그리기만 한다. 판단은 core.js, 조회는 live.js, 파일은 store.js.
 
 import {
@@ -24,6 +24,22 @@ const params = new URLSearchParams(location.search);
 const SAVE_TEST = params.has('savetest');
 const STORE_PATH = SAVE_TEST ? '.local/live-daily.test.json' : 'data/live-daily.json';
 const RAW_DIR = SAVE_TEST ? '.local/raw' : 'evidence/raw';
+
+// ?records=<상대 경로> 가 있으면 그 파일을 일별 기록으로 읽는다 (합성 시험 데이터).
+// index.html 기준 상대 경로만 받는다. 이때는 읽기만 하고 저장 기능은 끈다.
+function recordsOverride() {
+  if (!params.has('records')) return { on: false, path: null, error: null };
+  const path = params.get('records');
+  const relative = path !== ''
+    && !/^[a-z][a-z0-9+.-]*:/i.test(path)
+    && !/^[\\/]/.test(path)
+    && !/[\\?#]/.test(path);
+  if (!relative) return { on: true, path: null, error: 'records 에는 index.html 기준 상대 경로만 쓸 수 있습니다' };
+  return { on: true, path, error: null };
+}
+const RECORDS = recordsOverride();
+const LOAD_PATH = RECORDS.on ? RECORDS.path : STORE_PATH;
+const SYNTHETIC_LABEL = '합성 시험 데이터';
 const LAST_GOOD_KEY = 't04.lastGood';
 const clock = { now: () => new Date() };
 
@@ -158,7 +174,7 @@ function renderDaily() {
     return;
   }
   const rows = app.store.daily_readings;
-  box.append(el('p', { class: 'muted' }, SAVE_TEST ? `시험 기록 ${rows.length}건 · .local/ 시험 저장 파일 (실제 기록 아님)` : `실제 기록 ${rows.length}건`));
+  box.append(el('p', { class: 'muted' }, RECORDS.on ? `${SYNTHETIC_LABEL} ${rows.length}건 · 실제 기록 아님` : SAVE_TEST ? `시험 기록 ${rows.length}건 · .local/ 시험 저장 파일 (실제 기록 아님)` : `실제 기록 ${rows.length}건`));
   if (rows.length === 0) {
     box.append(el('p', { class: 'empty-note', text: '아직 기록이 없습니다.' }));
     return;
@@ -202,6 +218,29 @@ function renderDaily() {
     );
   }
   box.append(receipts);
+}
+
+// ── ③ 기록 요약 ──────────────────────────────────────────────
+
+function markSynthetic() {
+  if (!RECORDS.on) return;
+  for (const id of ['daily-tag', 'summary-tag']) {
+    const tag = $(id);
+    tag.className = 'tag tag-synthetic';
+    tag.textContent = `${SYNTHETIC_LABEL} · 실제 기록 아님`;
+  }
+  $('daily-note').textContent = `주소의 records 로 지정한 파일을 읽어 보여 줍니다. ${SYNTHETIC_LABEL}이며 실제 기록 파일은 바뀌지 않습니다.`;
+}
+
+function renderSummary() {
+  const box = $('summary-body');
+  box.replaceChildren();
+  const rows = app.storeError ? null : app.store.daily_readings;
+  if (rows && rows.length === 0) {
+    box.append(el('p', { class: 'empty-note', text: '요약할 기록이 없습니다.' }));
+    return;
+  }
+  box.append(el('p', { class: 'empty-note', text: '이 기록의 요약은 아직 보여 주지 않습니다.' }));
 }
 
 // ── 로컬 전용: 실제 기록 저장 ─────────────────────────────────
@@ -272,7 +311,8 @@ function renderLocal() {
 
 async function loadStore() {
   try {
-    const { file } = await loadStoreFile(STORE_PATH);
+    if (RECORDS.error) throw new Error(RECORDS.error);
+    const { file } = await loadStoreFile(LOAD_PATH);
     app.store = { ...emptyState(), daily_readings: file.daily_readings };
     app.storeError = null;
   } catch (error) {
@@ -280,15 +320,18 @@ async function loadStore() {
     app.storeError = error.message;
   }
   renderDaily();
+  renderSummary();
 }
 
 async function start() {
   mountReplay($('replay-body'));
+  markSynthetic();
   await loadStore();
-  const latestRow = app.store.daily_readings[app.store.daily_readings.length - 1];
+  // 합성 시험 데이터는 "지금 값"의 마지막 정상값으로 쓰지 않는다.
+  const latestRow = RECORDS.on ? null : app.store.daily_readings[app.store.daily_readings.length - 1];
   app.live.current_reading = newerReading(readLastGood(), latestRow ? latestRow.reading : null);
   renderNow();
-  app.canSave = await isLocalSaveAvailable();
+  app.canSave = !RECORDS.on && await isLocalSaveAvailable();
   renderLocal();
   setInterval(() => {
     const run = app.live.last_run;
