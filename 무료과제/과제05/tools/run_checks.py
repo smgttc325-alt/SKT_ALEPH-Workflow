@@ -71,20 +71,27 @@ def load_checks():
 
 def describe_expect(expect):
     parts = []
-    if expect.get("summary_contains"):
-        parts.append("요약 영역에 보임: " + " / ".join(expect["summary_contains"]))
-    if expect.get("summary_absent"):
-        parts.append("요약 영역에 안 보임: " + " / ".join(expect["summary_absent"]))
+    if expect.get("export_contains"):
+        parts.append("영역에 보임: " + " / ".join(expect["export_contains"]))
+    if expect.get("csv_lines"):
+        parts.append("CSV 줄: " + " ⏎ ".join(expect["csv_lines"]))
+    if expect.get("csv_absent"):
+        parts.append("CSV 글 없음")
     if expect.get("page_contains"):
         parts.append("화면 전체에 보임: " + " / ".join(expect["page_contains"]))
     return " · ".join(parts)
 
 
+def describe_input(check):
+    query = check["input"].get("query")
+    return "%s (%s%s)" % (check["input"]["description"], check["input"]["file"], (", 주소에 " + query) if query else "")
+
+
 def print_list(checks):
     out("고정 검사 %d개 (checks/ 해시 %s)" % (len(checks), checks_sha256()))
-    out("입력: app/index.html?records=../checks/<파일> 로 여는 기록 파일. 기대: 화면의 기록 요약 영역(id=summary)에 보이는 글자.")
+    out("입력: app/index.html?records=../checks/<파일>[&기간] 으로 여는 기록 파일과 기간. 기대: 내보내기 영역(id=export)에 보이는 글자와 CSV 글(id=export-csv)의 줄(⏎ 는 줄바꿈, 순서까지 정확히 일치).")
     for c in checks:
-        out("%s | 입력: %s (%s) | 기대: %s" % (c["id"], c["input"]["description"], c["input"]["file"], describe_expect(c["expect"])))
+        out("%s | 입력: %s | 기대: %s" % (c["id"], describe_input(c), describe_expect(c["expect"])))
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -218,13 +225,13 @@ def main():
             failed_ids.append(c["id"])
         out("%s  %s  %s" % (c["id"], "PASS" if ok else "FAIL", c["title"]))
         if not ok:
-            out("    입력: %s" % c["input"]["description"])
+            out("    입력: %s" % describe_input(c))
             out("    기대: %s" % describe_expect(c["expect"]))
             out("    화면: %s" % r.get("observed"))
             if r.get("missing"):
                 out("    안 보인 글자: %s" % " / ".join(r["missing"]))
-            if r.get("unexpected"):
-                out("    보이면 안 되는데 보인 글자: %s" % " / ".join(r["unexpected"]))
+            if r.get("csv_ok") is False:
+                out("    CSV 글이 기대와 다름")
             if r.get("page_missing"):
                 out("    화면 전체에서 안 보인 글자: %s" % " / ".join(r["page_missing"]))
     out("")

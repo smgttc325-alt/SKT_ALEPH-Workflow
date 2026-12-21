@@ -17,7 +17,6 @@ export function emptyStoreFile() {
 }
 
 // 파일 내용을 검사한다. 틀리면 이유를 담아 예외를 던진다.
-// 형식 오류는 TypeError, 파일을 받지 못한 경우는 Error 로 구분한다.
 export function validateStoreFile(file) {
   if (!file || typeof file !== 'object' || Array.isArray(file)) throw new TypeError('기록 파일이 객체가 아닙니다');
   if (file.schema_version !== STORE_SCHEMA_VERSION) throw new TypeError(`schema_version 이 ${STORE_SCHEMA_VERSION} 이 아닙니다`);
@@ -54,7 +53,7 @@ export async function loadStoreFile(path) {
   try {
     file = JSON.parse(await response.text());
   } catch {
-    throw new TypeError('기록 파일이 JSON 으로 읽히지 않습니다');
+    throw new Error('기록 파일이 JSON 으로 읽히지 않습니다');
   }
   validateStoreFile(file);
   return { file, missing: false };

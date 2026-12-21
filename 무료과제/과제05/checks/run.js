@@ -11,10 +11,21 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function describeExpect(expect) {
   const parts = [];
-  if (expect.summary_contains && expect.summary_contains.length) parts.push(`보임: ${expect.summary_contains.join(' / ')}`);
-  if (expect.summary_absent && expect.summary_absent.length) parts.push(`안 보임: ${expect.summary_absent.join(' / ')}`);
+  if (expect.export_contains && expect.export_contains.length) parts.push(`영역에 보임: ${expect.export_contains.join(' / ')}`);
+  if (expect.csv_lines) parts.push(`CSV 줄: ${expect.csv_lines.join(' ⏎ ')}`);
+  if (expect.csv_absent) parts.push('CSV 글 없음');
   if (expect.page_contains && expect.page_contains.length) parts.push(`화면 전체에 보임: ${expect.page_contains.join(' / ')}`);
   return parts.join(' · ');
+}
+
+// CSV 글(id=export-csv)의 줄 목록. 요소가 없으면 null. 줄 끝 공백과 마지막 빈 줄은 무시한다.
+function csvLines(doc) {
+  const el = doc ? doc.getElementById('export-csv') : null;
+  if (!el) return null;
+  const raw = typeof el.value === 'string' ? el.value : el.textContent || '';
+  const lines = raw.replace(/\r\n?/g, '\n').split('\n').map((line) => line.replace(/\s+$/, ''));
+  while (lines.length && lines[lines.length - 1] === '') lines.pop();
+  return lines;
 }
 
 function look(iframe, expect) {
@@ -24,20 +35,24 @@ function look(iframe, expect) {
   } catch {
     doc = null;
   }
-  const summary = doc ? doc.getElementById('summary') : null;
-  const summaryText = summary ? norm(summary.innerText) : null;
+  const region = doc ? doc.getElementById('export') : null;
+  const regionText = region ? norm(region.innerText) : null;
   const pageText = doc && doc.body ? norm(doc.body.innerText) : '';
-  const missing = (expect.summary_contains || []).filter((s) => summaryText === null || !summaryText.includes(norm(s)));
-  const unexpected = (expect.summary_absent || []).filter((s) => summaryText !== null && summaryText.includes(norm(s)));
+  const lines = csvLines(doc);
+  const missing = (expect.export_contains || []).filter((s) => regionText === null || !regionText.includes(norm(s)));
   const pageMissing = (expect.page_contains || []).filter((s) => !pageText.includes(norm(s)));
-  const pass = summaryText !== null && missing.length === 0 && unexpected.length === 0 && pageMissing.length === 0;
-  return { pass, summaryText, missing, unexpected, pageMissing };
+  let csvOk = true;
+  if (expect.csv_lines) csvOk = lines !== null && lines.length === expect.csv_lines.length && lines.every((line, i) => line === expect.csv_lines[i]);
+  if (expect.csv_absent) csvOk = lines === null || lines.length === 0;
+  const pass = regionText !== null && missing.length === 0 && pageMissing.length === 0 && csvOk;
+  return { pass, regionText, lines, missing, pageMissing, csvOk };
 }
 
 async function runOne(check, host) {
   const iframe = document.createElement('iframe');
   const records = `../checks/${check.input.file}`;
-  iframe.src = `../app/index.html?records=${encodeURIComponent(records)}`;
+  const extra = check.input.query ? `&${check.input.query}` : '';
+  iframe.src = `../app/index.html?records=${encodeURIComponent(records)}${extra}`;
   host.replaceChildren(iframe);
   const started = Date.now();
   let seen = look(iframe, check.expect);
@@ -51,12 +66,15 @@ async function runOne(check, host) {
     }
   }
   host.replaceChildren();
+  let observed;
+  if (seen.regionText === null) observed = '(내보내기 영역 id="export" 가 없음)';
+  else observed = `영역: ${seen.regionText.slice(0, 300)} | CSV 줄: ${seen.lines === null ? '(id="export-csv" 없음)' : seen.lines.join(' ⏎ ').slice(0, 400)}`;
   return {
     id: check.id,
     pass: seen.pass,
-    observed: seen.summaryText === null ? '(요약 영역 id="summary" 가 없음)' : seen.summaryText.slice(0, 400),
+    observed,
     missing: seen.missing,
-    unexpected: seen.unexpected,
+    csv_ok: seen.csvOk,
     page_missing: seen.pageMissing,
   };
 }
