@@ -220,12 +220,42 @@ function renderExport() {
   const box = $('export-body');
   box.replaceChildren();
   if (app.storeError) return;
+  const q = new URLSearchParams(location.search);
+  const from = q.get('from') || '';
+  const to = q.get('to') || '';
+
+  const fromInput = el('input', { type: 'text', id: 'export-from', name: 'from', value: from, placeholder: 'YYYY-MM-DD' });
+  const toInput = el('input', { type: 'text', id: 'export-to', name: 'to', value: to, placeholder: 'YYYY-MM-DD' });
+  box.append(
+    el('form', {
+      class: 'control-row',
+      onsubmit: (event) => {
+        event.preventDefault();
+        const next = new URLSearchParams(location.search);
+        const nextFrom = fromInput.value.trim();
+        const nextTo = toInput.value.trim();
+        if (nextFrom) next.set('from', nextFrom);
+        else next.delete('from');
+        if (nextTo) next.set('to', nextTo);
+        else next.delete('to');
+        const query = next.toString();
+        history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}`);
+        renderExport();
+      },
+    },
+      el('label', { for: 'export-from' }, '시작일 ', fromInput),
+      el('label', { for: 'export-to' }, '종료일 ', toInput),
+      el('button', { type: 'submit', class: 'btn btn-small' }, '기간 적용'),
+    ),
+  );
+
   // 파일 안의 순서와 상관없이 날짜가 이른 것부터 내보낸다. 원래 배열은 바꾸지 않는다.
-  const rows = [...app.store.daily_readings].sort((x, y) => (x.record_date < y.record_date ? -1 : x.record_date > y.record_date ? 1 : 0));
-  if (rows.length === 0) {
+  const allRows = [...app.store.daily_readings].sort((x, y) => (x.record_date < y.record_date ? -1 : x.record_date > y.record_date ? 1 : 0));
+  if (allRows.length === 0) {
     box.append(el('p', { class: 'empty-note', text: '내보낼 기록이 없습니다.' }));
     return;
   }
+  const rows = from ? allRows.filter((r) => r.record_date >= from) : allRows;
   const lines = ['record_date,value,unit,change'];
   rows.forEach((r, i) => {
     // change: 바로 윗줄 대비 변화. 소수 1자리, 늘면 +, 줄면 -, 같으면 0.0. 첫 줄이거나 윗줄과 단위가 다르면 비운다.
