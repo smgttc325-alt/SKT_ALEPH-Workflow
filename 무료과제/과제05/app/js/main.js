@@ -211,6 +211,11 @@ function renderDaily() {
 
 // ── 기록 내보내기 ────────────────────────────────────────────
 
+function csvUnit(unit) {
+  const text = String(unit);
+  return /[,"\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
 function renderExport() {
   const box = $('export-body');
   box.replaceChildren();
@@ -223,13 +228,13 @@ function renderExport() {
   }
   const lines = ['record_date,value,unit,change'];
   rows.forEach((r, i) => {
-    // change: 바로 윗줄 대비 변화. 소수 1자리, 늘면 +, 줄면 -, 같으면 0.0. 첫 줄은 비운다.
+    // change: 바로 윗줄 대비 변화. 소수 1자리, 늘면 +, 줄면 -, 같으면 0.0. 첫 줄이거나 윗줄과 단위가 다르면 비운다.
     let change = '';
-    if (i > 0) {
+    if (i > 0 && r.unit === rows[i - 1].unit) {
       const diff = Number((r.normalized_value - rows[i - 1].normalized_value).toFixed(1));
       change = diff > 0 ? `+${diff.toFixed(1)}` : diff < 0 ? diff.toFixed(1) : '0.0';
     }
-    lines.push(`${r.record_date},${r.normalized_value},${r.unit},${change}`);
+    lines.push(`${r.record_date},${r.normalized_value},${csvUnit(r.unit)},${change}`);
   });
   const csv = `${lines.join('\n')}\n`;
   box.append(
