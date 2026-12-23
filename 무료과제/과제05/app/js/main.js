@@ -215,9 +215,29 @@ function renderExport() {
   const box = $('export-body');
   box.replaceChildren();
   if (app.storeError) return;
-  if (app.store.daily_readings.length === 0) {
+  const rows = app.store.daily_readings;
+  if (rows.length === 0) {
     box.append(el('p', { class: 'empty-note', text: '내보낼 기록이 없습니다.' }));
+    return;
   }
+  const lines = ['record_date,value,unit,change'];
+  for (const r of rows) lines.push(`${r.record_date},${r.normalized_value},${r.unit},`);
+  const csv = `${lines.join('\n')}\n`;
+  box.append(
+    el('p', {}, `내보낼 기록 ${rows.length}건 `, el('button', {
+      type: 'button',
+      class: 'btn btn-small',
+      onclick: async () => {
+        try {
+          await navigator.clipboard.writeText(csv);
+          announce(`CSV ${rows.length}건을 복사했습니다.`);
+        } catch {
+          announce('복사하지 못했습니다. CSV 글을 직접 선택해 복사해 주세요.');
+        }
+      },
+    }, 'CSV 복사')),
+    el('pre', { id: 'export-csv', class: 'wrap', text: csv }),
+  );
 }
 
 // ── 로컬 전용: 실제 기록 저장 ─────────────────────────────────
