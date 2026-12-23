@@ -255,7 +255,7 @@ function renderExport() {
     box.append(el('p', { class: 'empty-note', text: '내보낼 기록이 없습니다.' }));
     return;
   }
-  const rows = from ? allRows.filter((r) => r.record_date >= from) : allRows;
+  const rows = allRows.filter((r) => (!from || r.record_date >= from) && (!to || r.record_date <= to));
   const lines = ['record_date,value,unit,change'];
   rows.forEach((r, i) => {
     // change: 바로 윗줄 대비 변화. 소수 1자리, 늘면 +, 줄면 -, 같으면 0.0. 첫 줄이거나 윗줄과 단위가 다르면 비운다.
