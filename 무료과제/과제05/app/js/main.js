@@ -215,7 +215,8 @@ function renderExport() {
   const box = $('export-body');
   box.replaceChildren();
   if (app.storeError) return;
-  const rows = app.store.daily_readings;
+  // 파일 안의 순서와 상관없이 날짜가 이른 것부터 내보낸다. 원래 배열은 바꾸지 않는다.
+  const rows = [...app.store.daily_readings].sort((x, y) => (x.record_date < y.record_date ? -1 : x.record_date > y.record_date ? 1 : 0));
   if (rows.length === 0) {
     box.append(el('p', { class: 'empty-note', text: '내보낼 기록이 없습니다.' }));
     return;
