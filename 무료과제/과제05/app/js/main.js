@@ -221,7 +221,15 @@ function renderExport() {
     return;
   }
   const lines = ['record_date,value,unit,change'];
-  for (const r of rows) lines.push(`${r.record_date},${r.normalized_value},${r.unit},`);
+  rows.forEach((r, i) => {
+    // change: 바로 윗줄 대비 변화. 소수 1자리, 늘면 +, 줄면 -, 같으면 0.0. 첫 줄은 비운다.
+    let change = '';
+    if (i > 0) {
+      const diff = Number((r.normalized_value - rows[i - 1].normalized_value).toFixed(1));
+      change = diff > 0 ? `+${diff.toFixed(1)}` : diff < 0 ? diff.toFixed(1) : '0.0';
+    }
+    lines.push(`${r.record_date},${r.normalized_value},${r.unit},${change}`);
+  });
   const csv = `${lines.join('\n')}\n`;
   box.append(
     el('p', {}, `내보낼 기록 ${rows.length}건 `, el('button', {
