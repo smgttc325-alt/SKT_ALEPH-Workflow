@@ -216,6 +216,17 @@ function csvUnit(unit) {
   return /[,"\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
+function isValidCalendarDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const d = new Date(Date.UTC(2000, month - 1, day));
+  d.setUTCFullYear(year, month - 1, day);
+  return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
+}
+
 function renderExport() {
   const box = $('export-body');
   box.replaceChildren();
@@ -249,6 +260,10 @@ function renderExport() {
     ),
   );
 
+  if ((from && !isValidCalendarDate(from)) || (to && !isValidCalendarDate(to))) {
+    box.append(el('p', { class: 'empty-note', text: '날짜 형식이 올바르지 않습니다.' }));
+    return;
+  }
   if (from && to && from > to) {
     box.append(el('p', { class: 'empty-note', text: '시작일이 종료일보다 늦습니다.' }));
     return;
