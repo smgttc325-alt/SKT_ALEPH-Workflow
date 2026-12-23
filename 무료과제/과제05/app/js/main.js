@@ -23,6 +23,11 @@ import { mountReplay } from './replay-panel.js';
 const params = new URLSearchParams(location.search);
 const SAVE_TEST = params.has('savetest');
 const STORE_PATH = SAVE_TEST ? '.local/live-daily.test.json' : 'data/live-daily.json';
+// ?records=<경로>: 실제 기록 파일 대신 읽을 합성 시험 파일. index.html 기준 상대 경로만 받는다.
+const RECORDS = params.get('records');
+const SYNTHETIC = RECORDS !== null;
+const RECORDS_OK = SYNTHETIC && RECORDS !== '' && !/^([a-z][a-z0-9+.-]*:|[\\/])/i.test(RECORDS);
+const READ_PATH = SYNTHETIC ? RECORDS : STORE_PATH;
 const RAW_DIR = SAVE_TEST ? '.local/raw' : 'evidence/raw';
 const LAST_GOOD_KEY = 't04.lastGood';
 const clock = { now: () => new Date() };
@@ -158,7 +163,7 @@ function renderDaily() {
     return;
   }
   const rows = app.store.daily_readings;
-  box.append(el('p', { class: 'muted' }, SAVE_TEST ? `시험 기록 ${rows.length}건 · .local/ 시험 저장 파일 (실제 기록 아님)` : `실제 기록 ${rows.length}건`));
+  box.append(el('p', { class: 'muted' }, SYNTHETIC ? `합성 시험 기록 ${rows.length}건 · 실제 기록 아님` : SAVE_TEST ? `시험 기록 ${rows.length}건 · .local/ 시험 저장 파일 (실제 기록 아님)` : `실제 기록 ${rows.length}건`));
   if (rows.length === 0) {
     box.append(el('p', { class: 'empty-note', text: '아직 기록이 없습니다.' }));
     return;
@@ -202,6 +207,17 @@ function renderDaily() {
     );
   }
   box.append(receipts);
+}
+
+// ── 기록 내보내기 ────────────────────────────────────────────
+
+function renderExport() {
+  const box = $('export-body');
+  box.replaceChildren();
+  if (app.storeError) return;
+  if (app.store.daily_readings.length === 0) {
+    box.append(el('p', { class: 'empty-note', text: '내보낼 기록이 없습니다.' }));
+  }
 }
 
 // ── 로컬 전용: 실제 기록 저장 ─────────────────────────────────
@@ -272,7 +288,8 @@ function renderLocal() {
 
 async function loadStore() {
   try {
-    const { file } = await loadStoreFile(STORE_PATH);
+    if (SYNTHETIC && !RECORDS_OK) throw new Error('records 에는 index.html 기준 상대 경로만 쓸 수 있습니다');
+    const { file } = await loadStoreFile(READ_PATH);
     app.store = { ...emptyState(), daily_readings: file.daily_readings };
     app.storeError = null;
   } catch (error) {
@@ -280,15 +297,24 @@ async function loadStore() {
     app.storeError = error.message;
   }
   renderDaily();
+  renderExport();
 }
 
 async function start() {
   mountReplay($('replay-body'));
+  if (SYNTHETIC) {
+    for (const id of ['daily-tag', 'export-tag']) {
+      $(id).className = 'tag tag-synthetic';
+      $(id).textContent = '합성 시험 데이터 · 실제 기록 아님';
+    }
+  }
   await loadStore();
-  const latestRow = app.store.daily_readings[app.store.daily_readings.length - 1];
+  // 합성 시험 기록은 지금 값에 쓰지 않는다.
+  const latestRow = SYNTHETIC ? null : app.store.daily_readings[app.store.daily_readings.length - 1];
   app.live.current_reading = newerReading(readLastGood(), latestRow ? latestRow.reading : null);
   renderNow();
-  app.canSave = await isLocalSaveAvailable();
+  // 합성 시험 파일을 읽은 화면에서는 저장하지 않는다 (실제 기록 파일을 바꾸지 않는다).
+  app.canSave = !SYNTHETIC && await isLocalSaveAvailable();
   renderLocal();
   setInterval(() => {
     const run = app.live.last_run;
