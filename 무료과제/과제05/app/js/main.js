@@ -249,6 +249,11 @@ function renderExport() {
     ),
   );
 
+  if (from && to && from > to) {
+    box.append(el('p', { class: 'empty-note', text: '시작일이 종료일보다 늦습니다.' }));
+    return;
+  }
+
   // 파일 안의 순서와 상관없이 날짜가 이른 것부터 내보낸다. 원래 배열은 바꾸지 않는다.
   const allRows = [...app.store.daily_readings].sort((x, y) => (x.record_date < y.record_date ? -1 : x.record_date > y.record_date ? 1 : 0));
   if (allRows.length === 0) {
