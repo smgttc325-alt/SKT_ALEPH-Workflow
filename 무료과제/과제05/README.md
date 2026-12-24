@@ -48,6 +48,8 @@ py tools/run_checks.py
 | `REQUEST.md` | 작업 세션에 주는 최초 요청 | **안 된다** |
 | `evidence/runs.jsonl` | 검사 실행 회차 기록. 실행기가 덧붙인다 | 손으로 고치지 않는다 |
 | `evidence/attempt-1/` | 중단한 1차 시도의 실행 기록 | **안 된다** |
+| `index.html`, `report.js`, `report.css` | 공개 비교 보고서 (두 세션이 끝난 뒤 추가) | |
+| `evidence/summary.json` 등 | 보고서의 집계와 근거 (인수인계 문서 사본, 재현 결과, 누락 기록, 안전성 점검) | |
 | `README.md` | 이 문서 | 실행 방법이 바뀌면 고친다 |
 
 이 폴더 밖(`무료과제/과제01`~`과제04`, 저장소 첫 화면)은 고치지 않는다. `checks/fixtures/`의 값은 모두 합성 시험 데이터이고 실제 관측값이 아니다.
